@@ -1,0 +1,10 @@
+# Cac file hop dong, cau hinh va CI can Nguyen Van Thien Quy duyet
+/CMakeLists.txt                    @quy
+/.gitignore                        @quy
+/.gitattributes                    @quy
+/.clang-format                     @quy
+/.github/workflows/ci.yml          @quy
+/include/core/Models.h             @quy
+/include/core/Registry.h           @quy
+/include/core/TextNormalizer.h     @quy
+/include/persistence/CsvStore.h    @quy

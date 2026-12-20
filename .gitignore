@@ -1,0 +1,27 @@
+# Build artifacts
+build/
+build-*/
+cmake-build-*/
+out/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+*.exe
+*.out
+*.pdb
+*.ilk
+
+# Temporary test outputs
+tmp/
+.tmp/
+*_tmp_csv/
+
+# IDE and OS
+.vscode/
+.idea/
+.vs/
+.DS_Store
+Thumbs.db
