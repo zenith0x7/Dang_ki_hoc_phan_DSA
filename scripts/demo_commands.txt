@@ -1,0 +1,14 @@
+class DASA230179_01
+student 25162136
+filter 2 4 2 FIT
+prefix "cau truc" 10
+prefix "dai so" 5
+suggest 25162136 DASA230179 DASA230179_01
+rank 25162134 DASA230179_01
+withdraw 25110901 DASA230179_01
+rank 25110902 DASA230179_01
+open DASA230179 DASA230179_04 "TS. Le Van Cuong" 6 420 570 A5-309 40
+transfer 25110318 DASA230179_02 DASA230179_03
+special 25162134 DASA230179_01 "Sinh vien nam cuoi xet tot nghiep"
+capacity DASA230179_01 4
+quit
