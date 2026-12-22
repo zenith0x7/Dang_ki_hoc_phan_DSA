@@ -35,7 +35,7 @@ static void testRegisterCoreEdgeCases() {
     auto tc = registerClass(reg, "S1", "C2_02", "T3");
     CHECK_EQ(tc.status, std::string("TIME_CONFLICT"));
     CHECK_EQ(static_cast<int>(tc.suggestions.size()), 1);
-    if (!tc.suggestions.empty()) CHECK_EQ(tc.suggestions[0].class_id, std::string("C2_01"));
+    CHECK_EQ(tc.suggestions[0].class_id, std::string("C2_01"));
     CHECK_EQ(registerClass(reg, "S1", "C2_01", "T4").status, std::string("ENROLLED"));
 
     // EC07: S1 now at 6/6 credits -> adding C3 (4 cr) -> CREDIT_LIMIT (even before waitlist!)
@@ -45,7 +45,7 @@ static void testRegisterCoreEdgeCases() {
     auto w1 = registerClass(reg, "S2", "C1_01", "T6");
     CHECK_EQ(w1.status, std::string("WAITLISTED"));
     CHECK_EQ(static_cast<int>(w1.suggestions.size()), 1);
-    if (!w1.suggestions.empty()) CHECK_EQ(w1.suggestions[0].class_id, std::string("C1_02"));
+    CHECK_EQ(w1.suggestions[0].class_id, std::string("C1_02"));
     CHECK_EQ(registerClass(reg, "S2", "C1_01", "T6").status, std::string("ALREADY_WAITLISTED"));
     CHECK_EQ(registerClass(reg, "S2", "C3_01", "T6").status, std::string("WAITLISTED"));
 
