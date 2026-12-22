@@ -3,9 +3,21 @@
 
 #include "bench_data_gen.h"
 
+using namespace std;
+
 int main(int argc, char* argv[]) {
-    std::string mode = (argc >= 2) ? argv[1] : "--all";
-    std::cout << "=== DSA NHOM 3 BENCHMARK RUNNER (mode=" << mode << ") ===\n";
+    string mode = "--all";
+    for (int i = 1; i < argc; i++) {
+        string arg = argv[i];
+        if (arg == "--csv") {
+            bench::g_csv_mode = true;
+        } else {
+            mode = arg;
+        }
+    }
+
+    cout << "DSA NHOM 3 - PERFORMANCE BENCHMARK\n";
+    cout << "5 repetitions per dataset (Release build)\n";
 
     if (mode == "--all" || mode == "--load") bench::runBenchLoad();
     if (mode == "--all" || mode == "--mc1") bench::runBenchMC1();
@@ -13,6 +25,5 @@ int main(int argc, char* argv[]) {
     if (mode == "--all" || mode == "--waitlist") bench::runBenchWaitlist();
     if (mode == "--all" || mode == "--trie") bench::runBenchTrie();
 
-    std::cout << "\nBenchmark done (sink=" << bench::g_sink << ").\n";
     return 0;
 }

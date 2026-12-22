@@ -98,9 +98,11 @@ std::string normalizeSearch(const std::string& raw) {
             }
         }
         // Gop nhieu khoang trang thanh 1 dau cach (bo khoang trang dau/cuoi).
-        if (isSpace(b0)) {
+        // Tinh ca khoang trang khong ngat U+00A0 (0xC2 0xA0) hay gap khi copy tu web/Word.
+        bool nbsp = b0 == 0xC2 && i + 1 < raw.size() && static_cast<unsigned char>(raw[i + 1]) == 0xA0;
+        if (isSpace(b0) || nbsp) {
             if (!out.empty()) needSpace = true;
-            ++i;
+            i += nbsp ? 2 : 1;
             continue;
         }
 
