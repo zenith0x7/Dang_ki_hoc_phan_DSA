@@ -19,3 +19,18 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: Run CLI smoke test
         run: bash tests/cli_smoke.sh build/registration_cli
+      - name: Check 3-layer separation
+        run: bash scripts/check_layers.sh
+
+  sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure CMake (Debug + ASan/UBSan)
+        run: cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all"
+      - name: Build all targets
+        run: cmake --build build-asan -j
+      - name: Run CTest suite under sanitizers
+        run: ctest --test-dir build-asan --output-on-failure
+      - name: Run CLI smoke test under sanitizers
+        run: bash tests/cli_smoke.sh build-asan/registration_cli
