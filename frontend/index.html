@@ -3,400 +3,734 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Đăng ký Học phần &amp; Danh sách chờ — Nhóm 3 (DASA230179)</title>
+  <title>Cổng Đăng ký Học phần — HCMUTE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <div class="brand-mark">N3</div>
-        <div>
-          <div class="brand-title">Cổng Đăng ký Học phần &amp; Danh sách chờ</div>
-          <div class="brand-sub">DASA230179 · Nhóm 3 · Lõi C++17 (HashTable · Waitlist · Trie · MergeSort)</div>
+
+  <!-- ===================== MÀN HÌNH ĐĂNG NHẬP ===================== -->
+  <div id="loginScreen" class="login-screen">
+    <div class="login-split">
+      <!-- Left Academic Notice & Identity Panel (Zero SaaS grid / zero AI stat boxes) -->
+      <div class="login-hero">
+        <div class="login-hero-top">
+          <div id="heroCrest" class="hero-crest-logo" aria-hidden="true">
+            <img src="/assets/hcmute-logo.png" alt="Logo HCM-UTE" />
+          </div>
+          <div>
+            <div class="hero-school">Trường ĐH Công nghệ Kỹ thuật TP. HCM</div>
+            <div class="hero-dept">Phòng Đào tạo · Học kỳ 1 (2026–2027)</div>
+          </div>
+        </div>
+
+        <div class="login-hero-body">
+          <h1 id="heroHeading" class="hero-heading">Cổng Đăng ký Học phần</h1>
+          <p id="heroDesc" class="hero-desc">Hệ thống đăng ký tín chỉ, xếp thời khóa biểu và quản lý danh sách chờ chính thức dành cho sinh viên.</p>
+
+          <div class="hero-strip">
+            <div class="hero-strip-item">
+              <span id="hsLbl1" class="hero-strip-lbl">Học kỳ</span>
+              <strong id="hsVal1" class="hero-strip-val">HK1 (2026–2027)</strong>
+            </div>
+            <div class="hero-strip-sep" aria-hidden="true"></div>
+            <div class="hero-strip-item">
+              <span id="hsLbl2" class="hero-strip-lbl">Hệ đào tạo</span>
+              <strong id="hsVal2" class="hero-strip-val">Đại học chính quy</strong>
+            </div>
+            <div class="hero-strip-sep" aria-hidden="true"></div>
+            <div class="hero-strip-item">
+              <span id="hsLbl3" class="hero-strip-lbl">Cơ sở</span>
+              <strong id="hsVal3" class="hero-strip-val">Số 1 Võ Văn Ngân</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="login-hero-foot">
+          <span>© 2026 Trường ĐH Công nghệ Kỹ thuật TP. HCM</span>
+          <span>Hỗ trợ: pdt@hcmute.edu.vn</span>
         </div>
       </div>
 
-      <nav class="nav-tabs" role="tablist">
-        <button class="tab-btn active" data-tab="student">Sinh viên</button>
-        <button class="tab-btn" data-tab="admin">Phòng Đào tạo</button>
-        <button class="tab-btn" data-tab="logs">Nhật ký C++ <span id="logCount" class="pill">0</span></button>
-      </nav>
-
-      <div class="topbar-actions">
-        <label class="student-picker">
-          <span>Sinh viên:</span>
-          <select id="activeStudentSelect"></select>
-        </label>
-        <button id="btnReload" class="btn btn-ghost" title="Nạp lại dữ liệu từ 5 tệp CSV">Nạp lại CSV</button>
-        <button id="btnSave" class="btn btn-primary" title="Ghi toàn bộ trạng thái RAM ra 5 tệp CSV">Lưu CSV</button>
-      </div>
-    </div>
-  </header>
-
-  <main class="container">
-    <!-- Dynamic C++ Response Banner -->
-    <section id="feedbackBanner" class="feedback hidden">
-      <div class="feedback-head">
-        <span id="feedbackStatus" class="badge">STATUS</span>
-        <span id="feedbackMessage" class="feedback-msg"></span>
-        <button id="feedbackClose" class="btn-icon" aria-label="Đóng">×</button>
-      </div>
-      <div id="feedbackDetails" class="feedback-details"></div>
-      <div id="feedbackSuggestions" class="feedback-suggestions"></div>
-    </section>
-
-    <!-- ===================== TAB 1: SINH VIÊN ===================== -->
-    <section id="tab-student" class="tab-panel active">
-      <div class="grid-main">
-        <!-- LEFT COLUMN: Search, Filter, YCĐX2 -->
-        <div class="col-left">
-          <!-- YCĐX4 Prefix Autocomplete + MC1 Lookup -->
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <h2>Tìm học phần theo tiền tố <span class="req-tag">YCĐX4</span></h2>
-                <p class="muted">Gõ mã hoặc tên môn (hỗ trợ bỏ dấu tiếng Việt 4 bước, Nhóm A mã trước — Nhóm B tên sau)</p>
-              </div>
-              <div class="inline-field">
-                <label for="prefixLimit">K_limit</label>
-                <input id="prefixLimit" type="number" min="1" max="50" value="10" class="input-sm" />
-              </div>
-            </div>
-
-            <div class="search-row">
-              <input id="prefixInput" type="text" placeholder="Ví dụ: cau truc, dai so, DASA, MATH..." autocomplete="off" />
-              <button id="btnPrefixSearch" class="btn btn-secondary">Tìm kiếm</button>
-            </div>
-            <div id="prefixMeta" class="meta-line"></div>
-            <div id="prefixResults" class="prefix-list"></div>
-
-            <div class="divider"></div>
-
-            <div class="subhead">Tra cứu chính xác theo khóa định danh <span class="req-tag">MC1</span></div>
-            <div class="lookup-row">
-              <select id="mc1Type" class="select-sm">
-                <option value="class">Mã lớp (MC1-L)</option>
-                <option value="student">MSSV (MC1-S)</option>
-              </select>
-              <input id="mc1Key" type="text" placeholder="Nhập chính xác class_id hoặc student_id (VD: DASA230179_01)" />
-              <button id="btnMc1Lookup" class="btn btn-secondary">Tra cứu</button>
-            </div>
-            <div id="mc1Result" class="lookup-result"></div>
+      <!-- Right Login Form -->
+      <div class="login-panel-wrap">
+        <div class="login-panel">
+          <div class="login-panel-head">
+            <h2 id="loginPanelTitle" class="login-panel-title">Đăng nhập Sinh viên</h2>
+            <p id="loginPanelSub" class="login-panel-sub">Chọn cổng truy cập và nhập thông tin tài khoản của bạn</p>
           </div>
 
-          <!-- MC2(a) Range & Day Filter -->
+          <div class="role-cards" role="tablist" aria-label="Chọn cổng đăng nhập">
+            <button type="button" class="role-tab role-student active" data-login-role="student">
+              <span class="role-icon-box" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                  <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                </svg>
+              </span>
+              <span class="role-tab-title">Sinh viên</span>
+            </button>
+
+            <button type="button" class="role-tab role-admin" data-login-role="admin">
+              <span class="role-icon-box" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+              </span>
+              <span class="role-tab-title">Phòng Đào tạo</span>
+            </button>
+          </div>
+
+          <!-- Form Đăng nhập Sinh viên -->
+          <form id="studentLoginForm" class="login-form">
+            <div class="f-group">
+              <label for="loginStudentId">Mã số sinh viên (MSSV)</label>
+              <input id="loginStudentId" class="input-control input-lg mono" type="text" placeholder="VD: 25162136" autocomplete="off" />
+            </div>
+            <div id="studentLoginErr" class="login-err hidden"></div>
+            <button type="submit" class="btn btn-primary btn-lg btn-full">Đăng nhập</button>
+
+            <div class="quick-picks">
+              <div class="quick-divider"><span>Tài khoản mẫu</span></div>
+              <div id="quickStudentChips" class="quick-chips"></div>
+            </div>
+          </form>
+
+          <!-- Form Đăng nhập Phòng Đào tạo -->
+          <form id="adminLoginForm" class="login-form hidden">
+            <div class="f-group">
+              <label for="loginAdminUser">Email cán bộ</label>
+              <input id="loginAdminUser" class="input-control input-lg mono" type="text" placeholder="pdt@hcmute.edu.vn" value="pdt@hcmute.edu.vn" autocomplete="off" />
+            </div>
+            <div class="f-group">
+              <label for="loginAdminPass">Mật khẩu</label>
+              <input id="loginAdminPass" class="input-control input-lg" type="password" placeholder="Nhập mật khẩu" value="123456" />
+            </div>
+            <div id="adminLoginErr" class="login-err hidden"></div>
+            <button type="submit" class="btn btn-primary btn-lg btn-full">Đăng nhập Phòng Đào tạo</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== APP SHELL (ENGMASTERY DESKTOP SIDEBAR) ===================== -->
+  <div id="appShell" class="app-shell hidden">
+    <!-- Left Sidebar (256px fixed) -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div id="sidebarBrandMark" class="brand-mark-logo" aria-hidden="true">
+          <img src="/assets/hcmute-logo.png" alt="HCM-UTE" />
+        </div>
+        <div>
+          <div class="brand-title">ĐKHP · HCMUTE</div>
+          <div id="sidebarRoleLabel" class="brand-sub">Cổng Sinh viên</div>
+        </div>
+      </div>
+
+      <!-- Student Navigation (visible ONLY when logged in as student) -->
+      <nav id="navStudent" class="sidebar-nav hidden" aria-label="Điều hướng Sinh viên">
+        <div class="nav-group-label">Học vụ sinh viên</div>
+        <button class="nav-item active" data-view="stu-register">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>Đăng ký học phần</span>
+        </button>
+        <button class="nav-item" data-view="stu-catalog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Danh mục học phần</span>
+          <span id="catalogCountChip" class="nav-count mono">0</span>
+        </button>
+        <button class="nav-item" data-view="stu-timetable">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Thời khóa biểu tuần</span>
+        </button>
+        <button class="nav-item" data-view="stu-requests">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Yêu cầu đặc cách</span>
+          <span id="stuReqCountChip" class="nav-count mono">0</span>
+        </button>
+      </nav>
+
+      <!-- Admin Navigation (visible ONLY when logged in as PDT) -->
+      <nav id="navAdmin" class="sidebar-nav hidden" aria-label="Điều hướng Phòng Đào tạo">
+        <div class="nav-group-label">Quản trị đào tạo</div>
+        <button class="nav-item active" data-view="adm-requests">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span>Duyệt đặc cách</span>
+          <span id="pdtPendingBadge" class="nav-badge hidden">0</span>
+        </button>
+        <button class="nav-item" data-view="adm-classes">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+          <span>Quản lý lớp học phần</span>
+        </button>
+        <button class="nav-item" data-view="adm-students">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Tra cứu Sinh viên</span>
+        </button>
+        <button class="nav-item" data-view="adm-rb9">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Ngưỡng mở lớp (RB9)</span>
+        </button>
+      </nav>
+
+      <!-- Sidebar Footer: Account Info + Logout -->
+      <div class="sidebar-footer">
+        <div class="account-box">
+          <div id="sideAvatar" class="avatar sm mono">LV</div>
+          <div class="account-meta">
+            <div id="sideUserName" class="account-name">—</div>
+            <div id="sideUserSub" class="account-sub mono">—</div>
+          </div>
+        </div>
+        <button id="btnLogout" class="btn btn-ghost btn-full btn-sm" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Đăng xuất</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Right Area -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="breadcrumb">
+          <span id="bcPortal" class="bc-root">Cổng Sinh viên</span>
+          <span class="bc-sep">/</span>
+          <strong id="bcPage" class="bc-current">Đăng ký học phần</strong>
+        </div>
+        <div class="topbar-right">
+          <div id="topCreditPill" class="top-credit hidden">
+            <span>Tín chỉ:</span>
+            <strong id="topCreditVal" class="mono">0 / 20</strong>
+          </div>
+          <button id="btnToggleLogs" class="btn-icon-text" title="Nhật ký lõi C++17">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            <span id="logCount" class="mono">0</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <!-- Centered Notification Modal -->
+        <section id="feedbackBanner" class="feedback-modal hidden" role="dialog" aria-modal="true" aria-live="polite">
+          <div id="feedbackBackdrop" class="modal-backdrop"></div>
+          <div id="feedbackCard" class="feedback-card">
+            <button id="feedbackClose" class="icon-close feedback-x" aria-label="Đóng">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+            <div class="feedback-center">
+              <div id="feedbackIcon" class="feedback-ico" aria-hidden="true"></div>
+              <h3 id="feedbackMessage" class="feedback-msg"></h3>
+              <div id="feedbackDetails" class="feedback-details"></div>
+            </div>
+            <div id="feedbackSuggestions" class="feedback-suggestions"></div>
+            <div class="feedback-foot">
+              <button id="feedbackOkBtn" class="btn btn-primary btn-lg feedback-ok-btn" type="button">Đóng</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ STUDENT VIEW 1: ĐĂNG KÝ HỌC PHẦN ============ -->
+        <section id="view-stu-register" class="view-panel">
+          <div class="student-strip">
+            <div class="student-strip-id">
+              <div id="stuHeaderAvatar" class="avatar-slot lg"></div>
+              <div>
+                <div class="student-name-row">
+                  <h1 id="stuName" class="page-title">—</h1>
+                  <span id="stuIdBadge" class="meta-code mono">—</span>
+                </div>
+                <div id="stuMeta" class="meta-text">—</div>
+              </div>
+            </div>
+            <div class="student-stats">
+              <div class="stat-item">
+                <span class="stat-label">Tín chỉ đăng ký</span>
+                <span id="stuCredits" class="stat-value mono">0 / 20</span>
+                <div class="credit-track"><div id="creditBar" class="credit-fill" style="width:0%"></div></div>
+              </div>
+              <div class="stat-divider"></div>
+              <div class="stat-item">
+                <span class="stat-label">Đã ghi danh</span>
+                <span id="stuEnrolledCount" class="stat-value mono">0 lớp</span>
+              </div>
+              <div class="stat-divider"></div>
+              <div class="stat-item">
+                <span class="stat-label">Hàng chờ</span>
+                <span id="stuWaitlistCount" class="stat-value mono">0 lớp</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="workspace-grid">
+            <div class="workspace-main">
+              <!-- Smart Course Search -> Suggested Classes -->
+              <div class="card">
+                <div class="card-head compact">
+                  <h2 class="section-title">Tra cứu học phần và lớp gợi ý</h2>
+                </div>
+                <div class="search-shell">
+                  <svg class="search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input id="smartSearchInput" type="text" placeholder="Nhập mã học phần hoặc tên môn (VD: DASA, MATH, cau truc, co so du lieu...)" autocomplete="off" />
+                  <button id="btnClearSmartSearch" class="btn-text hidden" type="button">Xóa</button>
+                </div>
+                <div id="smartSearchMeta" class="meta-line"></div>
+                <div id="smartSearchResults" class="smart-results"></div>
+              </div>
+
+              <!-- Filter & All Classes -->
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h2 class="section-title">Danh sách lớp học phần</h2>
+                    <p id="filterStatusLine" class="section-desc">Sắp xếp theo số chỗ trống giảm dần</p>
+                  </div>
+                  <button id="btnResetFilter" class="btn btn-ghost btn-sm" type="button">Hiện tất cả</button>
+                </div>
+
+                <form id="filterForm" class="filter-strip">
+                  <div class="f-group">
+                    <label for="filterDay">Thứ</label>
+                    <select id="filterDay" class="input-control">
+                      <option value="0">Tất cả các thứ</option>
+                      <option value="2">Thứ 2</option><option value="3">Thứ 3</option><option value="4">Thứ 4</option>
+                      <option value="5">Thứ 5</option><option value="6">Thứ 6</option><option value="7">Thứ 7</option>
+                      <option value="8">Chủ nhật</option>
+                    </select>
+                  </div>
+                  <div class="f-group f-sm">
+                    <label for="filterMinCr">TC từ</label>
+                    <input id="filterMinCr" class="input-control mono" type="number" min="0" max="10" value="1" />
+                  </div>
+                  <div class="f-group f-sm">
+                    <label for="filterMaxCr">Đến</label>
+                    <input id="filterMaxCr" class="input-control mono" type="number" min="0" max="10" value="5" />
+                  </div>
+                  <div class="f-group">
+                    <label for="filterDept">Khoa</label>
+                    <input id="filterDept" class="input-control" type="text" placeholder="FIT, MATH..." />
+                  </div>
+                  <div class="f-action">
+                    <button type="submit" class="btn btn-primary">Lọc lớp</button>
+                  </div>
+                </form>
+
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Lớp học phần</th>
+                        <th>TC · Khoa</th>
+                        <th>Lịch học · Phòng</th>
+                        <th class="num">Sĩ số · Trống</th>
+                        <th class="actions-col">Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody id="classTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Live Cart -->
+            <aside class="workspace-rail">
+              <div class="card">
+                <div class="card-head compact">
+                  <h2 class="section-title">Lớp đã ghi danh</h2>
+                  <span id="railEnrolledBadge" class="count-muted mono">0</span>
+                </div>
+                <div id="enrolledList" class="rail-stack"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head compact">
+                  <h2 class="section-title">Danh sách chờ</h2>
+                  <span id="railWaitlistBadge" class="count-muted mono">0</span>
+                </div>
+                <div id="waitlistList" class="rail-stack"></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ============ STUDENT VIEW 2: DANH MỤC HỌC PHẦN ============ -->
+        <section id="view-stu-catalog" class="view-panel">
           <div class="card">
             <div class="card-head">
               <div>
-                <h2>Danh sách &amp; Lọc lớp học phần <span class="req-tag">MC2(a)</span></h2>
-                <p class="muted">Tìm nhị phân theo khoảng tín chỉ trên <code>dayIndex[day]</code> + <code>Merge Sort</code> giảm dần theo chỗ trống</p>
+                <h2 class="section-title">Danh mục học phần mở trong học kỳ</h2>
+                <p class="section-desc">Tra nhanh mã học phần để đăng ký; bấm "Xem lớp mở" để xem toàn bộ lớp gợi ý của môn đó</p>
               </div>
-              <button id="btnShowAllClasses" class="btn btn-ghost">Hiện tất cả lớp</button>
+              <div class="catalog-filter-row">
+                <input id="catalogFilterInput" class="input-control" type="text" placeholder="Lọc theo mã, tên môn hoặc khoa..." />
+              </div>
+            </div>
+            <div id="catalogGrid" class="catalog-grid"></div>
+          </div>
+        </section>
+
+        <!-- ============ STUDENT VIEW 3: THỜI KHÓA BIỂU TUẦN ============ -->
+        <section id="view-stu-timetable" class="view-panel">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="section-title">Thời khóa biểu học kỳ</h2>
+                <p id="ttSummaryLine" class="section-desc">Hiển thị đầy đủ lịch học theo từng ngày, không bị cắt chữ</p>
+              </div>
+              <div class="tt-toolbar">
+                <div class="tt-mode-switch" role="tablist">
+                  <button type="button" class="tt-mode-btn active" data-tt-mode="grid">Lưới tuần</button>
+                  <button type="button" class="tt-mode-btn" data-tt-mode="agenda">Theo ngày</button>
+                </div>
+                <button id="btnPrintTT" class="btn btn-secondary btn-sm" type="button">In TKB</button>
+              </div>
             </div>
 
-            <form id="filterForm" class="filter-bar">
-              <div class="field">
-                <label for="filterMinCr">Tín chỉ từ</label>
-                <input id="filterMinCr" type="number" min="0" max="10" value="2" />
+            <div id="ttDayPills" class="tt-day-pills"></div>
+            <div id="timetableMatrix"></div>
+          </div>
+        </section>
+
+        <!-- ============ STUDENT VIEW 4: YÊU CẦU ĐẶC CÁCH ============ -->
+        <section id="view-stu-requests" class="view-panel">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="section-title">Yêu cầu đặc cách đã gửi</h2>
+                <p class="section-desc">Theo dõi kết quả phê duyệt từ Phòng Đào tạo</p>
               </div>
-              <div class="field">
-                <label for="filterMaxCr">Đến</label>
-                <input id="filterMaxCr" type="number" min="0" max="10" value="4" />
+            </div>
+            <div id="studentRequestsBody" class="req-list"></div>
+          </div>
+        </section>
+
+        <!-- ============ ADMIN VIEW 1: DUYỆT ĐẶC CÁCH ============ -->
+        <section id="view-adm-requests" class="view-panel">
+          <div class="kpi-strip">
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Học phần · Lớp mở</span>
+                <span class="kpi-ico kpi-ico-teal" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+                </span>
               </div>
-              <div class="field">
-                <label for="filterDay">Thứ học</label>
-                <select id="filterDay">
-                  <option value="2">Thứ 2</option>
-                  <option value="3">Thứ 3</option>
-                  <option value="4">Thứ 4</option>
-                  <option value="5">Thứ 5</option>
-                  <option value="6">Thứ 6</option>
-                  <option value="7">Thứ 7</option>
-                  <option value="8">Chủ nhật</option>
-                </select>
+              <span id="kpiCoursesClasses" class="kpi-val">0 / 0</span>
+              <span id="kpiFillRateSub" class="kpi-sub">Tỷ lệ lấp đầy toàn kỳ: 0%</span>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Tổng sinh viên</span>
+                <span class="kpi-ico kpi-ico-blue" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </span>
               </div>
-              <div class="field">
-                <label for="filterDept">Khoa (tùy chọn)</label>
-                <input id="filterDept" type="text" placeholder="VD: FIT, MATH..." />
+              <span id="kpiStudents" class="kpi-val">0</span>
+              <span id="kpiTotalEnrSub" class="kpi-sub">Đang ghi danh: 0 lượt</span>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Đơn đặc cách chờ duyệt</span>
+                <span class="kpi-ico kpi-ico-amber" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                </span>
               </div>
-              <div class="field field-btn">
-                <button type="submit" class="btn btn-primary">Lọc lớp</button>
+              <span id="kpiPendingReqs" class="kpi-val accent">0</span>
+              <span class="kpi-sub">Từ cổng Sinh viên gửi lên</span>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Ngưỡng mở lớp (k / n)</span>
+                <span class="kpi-ico kpi-ico-slate" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                </span>
+              </div>
+              <span id="kpiKN" class="kpi-val">0 / 0</span>
+              <span id="kpiWaitTotalSub" class="kpi-sub">Tổng lượt chờ toàn kỳ: 0</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head compact">
+              <div>
+                <h2 class="section-title">Tỷ lệ lấp đầy sĩ số theo Khoa</h2>
+                <p class="section-desc">Phát hiện nhanh khoa đang quá tải để chủ động điều chỉnh sĩ số hoặc mở lớp bổ sung (RB9)</p>
+              </div>
+            </div>
+            <div id="deptCapacityChart" class="dept-chart"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="section-title">Hàng chờ duyệt yêu cầu đặc cách từ Sinh viên</h2>
+                <p class="section-desc">Duyệt yêu cầu sẽ ghi danh đặc cách (YCĐX5) và tự động gỡ mục chờ cùng học phần nếu có</p>
+              </div>
+            </div>
+            <div id="pdtRequestsList" class="req-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head compact">
+              <div>
+                <h2 class="section-title">Ghi danh đặc cách trực tiếp</h2>
+                <p class="section-desc">Trường hợp Phòng Đào tạo chủ động ghi danh đặc cách cho sinh viên</p>
+              </div>
+            </div>
+            <form id="specialForm" class="stack-form">
+              <div class="form-2">
+                <div class="f-group">
+                  <label for="spStudent">Sinh viên</label>
+                  <select id="spStudent" class="input-control input-lg"></select>
+                </div>
+                <div class="f-group">
+                  <label for="spClass">Lớp học phần</label>
+                  <select id="spClass" class="input-control input-lg"></select>
+                </div>
+              </div>
+              <div class="special-submit-row">
+                <div class="f-group">
+                  <label for="spReason">Lý do đặc cách</label>
+                  <input id="spReason" class="input-control input-lg" type="text" placeholder="VD: Sinh viên năm cuối xét tốt nghiệp" />
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg">Xác nhận đặc cách</button>
               </div>
             </form>
+          </div>
+        </section>
 
-            <div id="filterStatusLine" class="meta-line"></div>
+        <!-- ============ ADMIN VIEW 2: QUẢN LÝ LỚP (SỬA SĨ SỐ + MỞ LỚP + XÓA LỚP) ============ -->
+        <section id="view-adm-classes" class="view-panel">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="section-title">Quản lý danh sách lớp học phần</h2>
+                <p class="section-desc">Theo dõi sĩ số cố định, ghi danh đặc cách, hàng chờ, mở lớp bổ sung hoặc xóa lớp</p>
+              </div>
+              <button id="btnOpenNewClassModal" class="btn btn-primary btn-sm" type="button">+ Mở thêm lớp</button>
+            </div>
             <div class="table-wrap">
-              <table>
+              <table class="data-table">
                 <thead>
                   <tr>
                     <th>Lớp / Học phần</th>
-                    <th>TC · Khoa</th>
-                    <th>Lịch học &amp; Phòng</th>
-                    <th class="num">Sĩ số / Trống / Chờ</th>
-                    <th class="actions-col">Thao tác</th>
+                    <th>Lịch học / Phòng</th>
+                    <th class="num">Sĩ số</th>
+                    <th class="num">Đặc cách</th>
+                    <th class="num">Còn trống</th>
+                    <th class="num">Chờ</th>
+                    <th class="actions-col">Quản trị</th>
                   </tr>
                 </thead>
-                <tbody id="classTableBody"></tbody>
+                <tbody id="adminClassesBody"></tbody>
               </table>
             </div>
           </div>
+        </section>
 
-          <!-- YCĐX2 Dedicated Alternative Class Suggestions -->
+        <!-- ============ ADMIN VIEW 2b: TRA CỨU SINH VIÊN (MC1-S) ============ -->
+        <section id="view-adm-students" class="view-panel">
+          <div class="workspace-grid">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="section-title">Danh sách &amp; Tra cứu hồ sơ Sinh viên</h2>
+                  <p class="section-desc">Tra cứu theo MSSV hoặc họ tên; chọn một sinh viên để xem chi tiết lớp đã học và hàng chờ (MC1-S)</p>
+                </div>
+                <div style="width:240px">
+                  <input id="admStudentFilter" class="input-control" type="text" placeholder="Tìm MSSV hoặc họ tên..." />
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>MSSV</th>
+                      <th>Họ và tên</th>
+                      <th>Ngành · Khóa</th>
+                      <th class="num">Tín chỉ</th>
+                      <th class="actions-col">Chi tiết</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminStudentsBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head compact">
+                <h2 class="section-title">Hồ sơ chi tiết</h2>
+              </div>
+              <div id="adminStudentDetail" class="rail-stack">
+                <div class="empty-state">Chọn một sinh viên bên trái để xem lớp đang học và hàng chờ</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ ADMIN VIEW 4: NGƯỠNG MỞ LỚP RB9 ============ -->
+        <section id="view-adm-rb9" class="view-panel">
           <div class="card">
             <div class="card-head">
               <div>
-                <h2>Gợi ý lớp thay thế khớp lịch trống <span class="req-tag">YCĐX2</span></h2>
-                <p class="muted">Lọc lớp cùng học phần còn chỗ và không giao khung giờ với các lớp đang <code>ENROLLED</code> (giữ lớp nối tiếp <code>end_1 = start_2</code>)</p>
+                <h2 class="section-title">Theo dõi ngưỡng mở lớp theo học phần (RB9)</h2>
+                <p class="section-desc">Đối chiếu tổng người chờ với ngưỡng k và số lớp mở thêm với trần n</p>
               </div>
             </div>
-            <form id="suggestForm" class="filter-bar">
-              <div class="field">
-                <label for="suggestCourse">Học phần</label>
-                <select id="suggestCourse"></select>
-              </div>
-              <div class="field">
-                <label for="suggestExclude">Loại trừ lớp (tùy chọn)</label>
-                <input id="suggestExclude" type="text" placeholder="VD: DASA230179_01" />
-              </div>
-              <div class="field field-btn">
-                <button type="submit" class="btn btn-primary">Tìm lớp thay thế</button>
-              </div>
-            </form>
-            <div id="suggestMeta" class="meta-line"></div>
-            <div id="suggestResults"></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Mã môn</th>
+                    <th>Tên học phần</th>
+                    <th class="num">Lớp mở</th>
+                    <th class="num">Lớp mở thêm</th>
+                    <th class="num">Sinh viên chờ</th>
+                    <th>Trạng thái</th>
+                  </tr>
+                </thead>
+                <tbody id="adminCoursesBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Mở thêm lớp (PDT - RB9) -->
+  <div id="openClassModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="openClassTitle">
+    <div class="modal-backdrop" id="openClassBackdrop"></div>
+    <div class="modal-card modal-card-lg">
+      <div class="card-head compact">
+        <div>
+          <h3 id="openClassTitle" class="section-title" style="font-size:18px">Mở thêm lớp học phần (RB9)</h3>
+          <p class="section-desc">Mở lớp bổ sung khi học phần có số sinh viên chờ vượt ngưỡng quy định</p>
+        </div>
+        <button id="closeOpenClassModal" class="icon-close" aria-label="Đóng">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="openClassForm" class="stack-form" style="gap:14px">
+        <div class="form-2">
+          <div class="f-group">
+            <label for="opCourse">Học phần</label>
+            <select id="opCourse" class="input-control input-lg"></select>
+          </div>
+          <div class="f-group">
+            <label for="opClassId">Mã lớp mới</label>
+            <input id="opClassId" class="input-control input-lg mono" type="text" placeholder="VD: DASA230179_04" />
           </div>
         </div>
-
-        <!-- RIGHT COLUMN: Student Profile, Enrolled, Waitlist, Weekly Timetable -->
-        <div class="col-right">
-          <div class="card profile-card">
-            <div class="profile-top">
-              <div>
-                <div id="stuName" class="profile-name">—</div>
-                <div id="stuMeta" class="muted mono">—</div>
-              </div>
-              <div class="credit-box">
-                <div class="credit-label">Tín chỉ đăng ký</div>
-                <div id="stuCredits" class="credit-val mono">0 / 0</div>
-              </div>
-            </div>
-            <div class="progress-track">
-              <div id="creditBar" class="progress-fill" style="width: 0%"></div>
-            </div>
+        <div class="form-2">
+          <div class="f-group">
+            <label for="opLecturer">Giảng viên phụ trách</label>
+            <input id="opLecturer" class="input-control input-lg" type="text" placeholder="VD: TS. Nguyễn Văn A" />
           </div>
-
-          <div class="card">
-            <div class="card-head">
-              <h2>Lớp đã ghi danh <span class="req-tag">ENROLLED · YCĐX1 · MC2(b)</span></h2>
-            </div>
-            <div id="enrolledList" class="item-stack"></div>
+          <div class="f-group">
+            <label for="opRoom">Phòng học</label>
+            <input id="opRoom" class="input-control input-lg mono" type="text" placeholder="VD: A5-309" />
           </div>
-
-          <div class="card">
-            <div class="card-head">
-              <h2>Đang xếp hàng chờ <span class="req-tag">WAITLISTED · YCĐX3</span></h2>
-            </div>
-            <div id="waitlistList" class="item-stack"></div>
+        </div>
+        <div class="form-2">
+          <div class="f-group">
+            <label for="opDay">Thứ trong tuần</label>
+            <select id="opDay" class="input-control input-lg">
+              <option value="2">Thứ 2</option><option value="3">Thứ 3</option><option value="4">Thứ 4</option>
+              <option value="5">Thứ 5</option><option value="6" selected>Thứ 6</option><option value="7">Thứ 7</option><option value="8">Chủ nhật</option>
+            </select>
           </div>
-
-          <div class="card">
-            <div class="card-head">
-              <h2>Thời khóa biểu tuần <span class="req-tag">RB4</span></h2>
-            </div>
-            <div id="timetableGrid" class="timetable"></div>
+          <div class="f-group">
+            <label for="opCap">Sĩ số cố định</label>
+            <input id="opCap" class="input-control input-lg mono" type="number" value="55" min="1" />
           </div>
+        </div>
+        <div class="form-2">
+          <div class="f-group">
+            <label for="opStartTiet">Từ tiết</label>
+            <select id="opStartTiet" class="input-control input-lg"></select>
+          </div>
+          <div class="f-group">
+            <label for="opEndTiet">Đến tiết</label>
+            <select id="opEndTiet" class="input-control input-lg"></select>
+          </div>
+        </div>
+        <div class="modal-actions" style="margin-top:12px">
+          <button id="cancelOpenClassBtn" class="btn btn-secondary btn-lg" type="button" style="min-width:110px">Hủy</button>
+          <button type="submit" class="btn btn-primary btn-lg" style="min-width:160px">Mở thêm lớp</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Slide-over C++ Engine Log Drawer -->
+  <div id="logDrawer" class="drawer hidden" aria-hidden="true">
+    <div class="drawer-backdrop" id="closeLogBackdrop"></div>
+    <aside class="drawer-panel">
+      <div class="card-head">
+        <div>
+          <h2 class="section-title">Nhật ký lõi C++17</h2>
+          <p class="section-desc">Các lệnh thực thi trực tiếp qua registration_cli --json</p>
+        </div>
+        <div class="row-actions">
+          <button id="btnClearLogs" class="btn btn-ghost btn-sm" type="button">Xóa</button>
+          <button id="closeLogBtn" class="icon-close" type="button" aria-label="Đóng">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
         </div>
       </div>
-    </section>
-
-    <!-- ===================== TAB 2: PHÒNG ĐÀO TẠO ===================== -->
-    <section id="tab-admin" class="tab-panel">
-      <div class="kpi-row">
-        <div class="kpi">
-          <div class="kpi-label">Ngưỡng mở lớp (k)</div>
-          <div id="kpiK" class="kpi-val mono">0</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Trần mở thêm mỗi môn (n)</div>
-          <div id="kpiN" class="kpi-val mono">0</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Bộ đếm toàn cục next_seq_no</div>
-          <div id="kpiSeq" class="kpi-val mono">1</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Tổng SV / Học phần / Lớp</div>
-          <div id="kpiTotals" class="kpi-val mono">0 / 0 / 0</div>
-        </div>
-      </div>
-
-      <div class="admin-forms">
-        <!-- YCĐX5 Special Enrollment -->
-        <div class="card">
-          <h2>Ghi danh đặc cách <span class="req-tag">YCĐX5</span></h2>
-          <p class="muted">Miễn sĩ số, hàng chờ và hạn mức tín chỉ; vẫn kiểm <code>DUPLICATE_COURSE</code>, <code>TIME_CONFLICT</code> và bắt buộc có lý do.</p>
-          <form id="specialForm" class="stack-form">
-            <div class="field">
-              <label for="spStudent">Sinh viên</label>
-              <select id="spStudent"></select>
-            </div>
-            <div class="field">
-              <label for="spClass">Lớp học phần</label>
-              <select id="spClass"></select>
-            </div>
-            <div class="field">
-              <label for="spReason">Lý do đặc cách (bắt buộc)</label>
-              <input id="spReason" type="text" placeholder="VD: Sinh viên năm cuối xét tốt nghiệp" />
-            </div>
-            <button type="submit" class="btn btn-primary">Xác nhận đặc cách</button>
-          </form>
-        </div>
-
-        <!-- Update Capacity -->
-        <div class="card">
-          <h2>Điều chỉnh sĩ số lớp <span class="req-tag">Output 10 · MC2(b)</span></h2>
-          <p class="muted">Không giảm thấp hơn sĩ số đang học. Khi tăng tạo chỗ trống thật sẽ tự động đôn ứng viên đầu hàng chờ.</p>
-          <form id="capacityForm" class="stack-form">
-            <div class="field">
-              <label for="capClass">Lớp học phần</label>
-              <select id="capClass"></select>
-            </div>
-            <div class="field">
-              <label for="capNew">Sĩ số tối đa mới (max_capacity)</label>
-              <input id="capNew" type="number" min="0" value="5" />
-            </div>
-            <button type="submit" class="btn btn-primary">Cập nhật sĩ số</button>
-          </form>
-        </div>
-
-        <!-- Open Extra Class -->
-        <div class="card">
-          <h2>Mở thêm lớp học phần <span class="req-tag">Output 11 · RB9</span></h2>
-          <p class="muted">Chỉ mở khi <code>total_waitlist &gt; k</code> và số lớp mở thêm của môn <code>&lt; n</code>.</p>
-          <form id="openClassForm" class="stack-form">
-            <div class="form-row-2">
-              <div class="field">
-                <label for="opCourse">Học phần</label>
-                <select id="opCourse"></select>
-              </div>
-              <div class="field">
-                <label for="opClassId">Mã lớp mới</label>
-                <input id="opClassId" type="text" placeholder="VD: DASA230179_04" />
-              </div>
-            </div>
-            <div class="form-row-2">
-              <div class="field">
-                <label for="opLecturer">Giảng viên</label>
-                <input id="opLecturer" type="text" placeholder="TS. Nguyễn Văn A" />
-              </div>
-              <div class="field">
-                <label for="opRoom">Phòng học</label>
-                <input id="opRoom" type="text" placeholder="A5-309" />
-              </div>
-            </div>
-            <div class="form-row-4">
-              <div class="field">
-                <label for="opDay">Thứ</label>
-                <select id="opDay">
-                  <option value="2">T2</option><option value="3">T3</option><option value="4">T4</option>
-                  <option value="5">T5</option><option value="6" selected>T6</option><option value="7">T7</option><option value="8">CN</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="opStart">Bắt đầu (phút)</label>
-                <input id="opStart" type="number" value="420" min="0" max="1439" />
-              </div>
-              <div class="field">
-                <label for="opEnd">Kết thúc (phút)</label>
-                <input id="opEnd" type="number" value="570" min="1" max="1440" />
-              </div>
-              <div class="field">
-                <label for="opCap">Sĩ số</label>
-                <input id="opCap" type="number" value="40" min="1" />
-              </div>
-            </div>
-            <button type="submit" class="btn btn-primary">Mở thêm lớp</button>
-          </form>
-        </div>
-      </div>
-
-      <div class="grid-admin-tables">
-        <div class="card">
-          <h2>Theo dõi ngưỡng mở lớp theo học phần (RB9)</h2>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Mã môn</th>
-                  <th>Tên học phần</th>
-                  <th class="num">Lớp mở</th>
-                  <th class="num">Đã mở thêm / n</th>
-                  <th class="num">Tổng chờ / k</th>
-                  <th>Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody id="adminCoursesBody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2>Tình trạng sĩ số &amp; hàng chờ toàn bộ lớp</h2>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Mã lớp</th>
-                  <th>Lịch · Phòng</th>
-                  <th class="num">Đã học / Max</th>
-                  <th class="num">SPECIAL</th>
-                  <th class="num">Trống</th>
-                  <th class="num">Chờ</th>
-                </tr>
-              </thead>
-              <tbody id="adminClassesBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================== TAB 3: NHẬT KÝ C++ ===================== -->
-    <section id="tab-logs" class="tab-panel">
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h2>Nhật ký gọi trực tiếp lõi C++17 (<code>registration_cli --json</code>)</h2>
-            <p class="muted">Mọi thao tác trên giao diện đều gửi lệnh thực xuống tiến trình C++ đang chạy trong RAM và nhận kết quả JSON trực tiếp.</p>
-          </div>
-          <button id="btnClearLogs" class="btn btn-ghost">Xóa nhật ký</button>
-        </div>
-        <div id="engineLogList" class="log-list"></div>
-      </div>
-    </section>
-  </main>
+      <div id="engineLogList" class="log-list"></div>
+    </aside>
+  </div>
 
   <!-- Transfer Class Modal (YCĐX1) -->
   <div id="transferModal" class="modal hidden">
-    <div class="modal-backdrop"></div>
+    <div class="modal-backdrop" id="transferBackdrop"></div>
     <div class="modal-card">
       <div class="card-head">
         <div>
-          <h2>Chuyển lớp tương đương an toàn <span class="req-tag">YCĐX1</span></h2>
-          <p id="transferSubtitle" class="muted"></p>
+          <h2 class="section-title">Chuyển lớp tương đương</h2>
+          <p id="transferSubtitle" class="section-desc"></p>
         </div>
-        <button id="closeTransferModal" class="btn-icon">×</button>
+        <button id="closeTransferModal" class="icon-close" type="button" aria-label="Đóng">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div class="stack-form">
-        <div class="field">
-          <label for="transferTargetInput">Mã lớp đích (<code>new_class_id</code>)</label>
-          <input id="transferTargetInput" type="text" placeholder="Nhập hoặc chọn lớp thay thế bên dưới..." />
+        <div class="f-group">
+          <label for="transferTargetInput">Mã lớp đích</label>
+          <input id="transferTargetInput" class="input-control mono" type="text" placeholder="Chọn lớp gợi ý bên dưới hoặc nhập mã lớp" />
         </div>
         <div id="transferAltList"></div>
         <div class="modal-actions">
-          <button id="cancelTransferBtn" class="btn btn-ghost">Hủy</button>
-          <button id="confirmTransferBtn" class="btn btn-primary">Xác nhận chuyển lớp</button>
+          <button id="cancelTransferBtn" class="btn btn-ghost" type="button">Hủy</button>
+          <button id="confirmTransferBtn" class="btn btn-primary" type="button">Xác nhận chuyển lớp</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Student Special Request Modal -->
+  <div id="specialReqModal" class="modal hidden">
+    <div class="modal-backdrop" id="specialReqBackdrop"></div>
+    <div class="modal-card">
+      <div class="card-head">
+        <div>
+          <h2 class="section-title">Gửi yêu cầu đặc cách</h2>
+          <p id="specialReqSubtitle" class="section-desc"></p>
+        </div>
+        <button id="closeSpecialReqModal" class="icon-close" type="button" aria-label="Đóng">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="stack-form">
+        <div class="f-group">
+          <label for="specialReqReason">Lý do xin đặc cách</label>
+          <textarea id="specialReqReason" class="input-control" rows="3" placeholder="VD: Sinh viên năm cuối cần hoàn thành môn tiên quyết để xét tốt nghiệp đúng hạn"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button id="cancelSpecialReqBtn" class="btn btn-ghost" type="button">Hủy</button>
+          <button id="confirmSpecialReqBtn" class="btn btn-primary" type="button">Gửi tới Phòng Đào tạo</button>
         </div>
       </div>
     </div>

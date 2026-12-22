@@ -1,9 +1,9 @@
 student_id,full_name,email,major_code,cohort,max_credits
-25110130,Phan Vo Thanh An,25110130@student.hcmute.edu.vn,CNTT,K25,20
-25162132,Tran Van Tu,25162132@student.hcmute.edu.vn,KHDL,K25,20
-25162134,Nguyen Vu Phuong Uyen,25162134@student.hcmute.edu.vn,KHDL,K25,20
-25162136,Le Hoang Vinh,25162136@student.hcmute.edu.vn,KHDL,K25,20
-25110318,Nguyen Van Thien Quy,25110318@student.hcmute.edu.vn,CNTT,K25,20
+25110130,Phan Vo Thanh An,25110130@student.hcmute.edu.vn,CNTT,K25,28
+25162132,Tran Van Tu,25162132@student.hcmute.edu.vn,ATTT,K25,28
+25162134,Nguyen Vu Phuong Uyen,25162134@student.hcmute.edu.vn,ATTT,K25,28
+25162136,Le Hoang Vinh,25162136@student.hcmute.edu.vn,ATTT,K25,28
+25110318,Nguyen Van Thien Quy,25110318@student.hcmute.edu.vn,CNTT,K25,28
 25110901,Tran Minh Khoa,25110901@student.hcmute.edu.vn,CNTT,K25,10
-25110902,Le Thi Mai Anh,25110902@student.hcmute.edu.vn,ATTT,K25,18
-25110903,Pham Quoc Bao,25110903@student.hcmute.edu.vn,CNTT,K25,18
+25110902,Le Thi Mai Anh,25110902@student.hcmute.edu.vn,ATTT,K25,28
+25110903,Pham Quoc Bao,25110903@student.hcmute.edu.vn,CNTT,K25,28
