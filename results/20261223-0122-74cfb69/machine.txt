@@ -1,0 +1,6 @@
+commit: 74cfb69
+MINGW64_NT-10.0-26300 DESKTOP-KKPAT1E 3.6.12-d25c02bd.x86_64 2026-11-13 15:51 UTC x86_64 Msys
+cmake version 3.29.2
+model name	: Intel(R) Core(TM) i9-14900HX
+MemTotal:       16494456 kB
+-- The CXX compiler identification is GNU 15.2.0

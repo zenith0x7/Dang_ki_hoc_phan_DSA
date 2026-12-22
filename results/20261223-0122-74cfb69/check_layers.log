@@ -1,0 +1,6 @@
+[OK]   Core khong include <fstream>/<iostream>/<cstdio>
+[OK]   Core khong goi tang persistence hoac CLI
+[OK]   Core khong dung std::map/set/list/deque/queue/sort...
+[OK]   Persistence khong dung SQL/CSDL
+[OK]   Persistence khong dung container tra cuu cua STL
+[OK]   Persistence chi cong bo 2 ham loadCsv / saveCsv

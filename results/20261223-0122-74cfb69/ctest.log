@@ -1,0 +1,28 @@
+Internal ctest changing into directory: D:/Coder/Work_Vinh/Dang_ki_hoc_phan_DSA/build-bench
+Test project D:/Coder/Work_Vinh/Dang_ki_hoc_phan_DSA/build-bench
+      Start  1: test_hashtable_mc1_yc1
+ 1/11 Test  #1: test_hashtable_mc1_yc1 ...........   Passed    0.12 sec
+      Start  2: test_mc2a_yc2
+ 2/11 Test  #2: test_mc2a_yc2 ....................   Passed    0.02 sec
+      Start  3: test_mc2b_yc3
+ 3/11 Test  #3: test_mc2b_yc3 ....................   Passed    0.02 sec
+      Start  4: test_yc4
+ 4/11 Test  #4: test_yc4 .........................   Passed    0.01 sec
+      Start  5: test_register_yc5
+ 5/11 Test  #5: test_register_yc5 ................   Passed    0.01 sec
+      Start  6: test_csv
+ 6/11 Test  #6: test_csv .........................   Passed    0.04 sec
+      Start  7: test_d5_quy
+ 7/11 Test  #7: test_d5_quy ......................   Passed    0.12 sec
+      Start  8: test_d5_vinh
+ 8/11 Test  #8: test_d5_vinh .....................   Passed    0.01 sec
+      Start  9: test_d5_uyen
+ 9/11 Test  #9: test_d5_uyen .....................   Passed    0.02 sec
+      Start 10: test_d5_an
+10/11 Test #10: test_d5_an .......................   Passed    0.01 sec
+      Start 11: test_d5_tu
+11/11 Test #11: test_d5_tu .......................   Passed    0.04 sec
+
+100% tests passed, 0 tests failed out of 11
+
+Total Test time (real) =   0.43 sec
