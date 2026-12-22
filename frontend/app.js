@@ -1,49 +1,17 @@
-// Top-Nav Course Registration & Academic Affairs Portal backed by C++17 DSA Core via /api/cmd.
+// Pure presentation layer calling the C++17 DSA Core via /api/cmd (no business logic in JS).
 
 const state = {
-  role: null,
-  activeStudentId: "",
-  adminName: "Phòng Đào tạo",
-  selectedAdminStudentId: "",
   overview: null,
+  activeStudentId: "",
   studentProfile: null,
   waitlistRanks: {},
   displayedClasses: [],
   filterActive: false,
-  selectedDay: 0,
   logs: [],
   transferCtx: null,
-  lastModalOpener: null,
 };
 
 const $ = (id) => document.getElementById(id);
-
-const STATUS_LABELS = {
-  OK: "Thành công",
-  FOUND: "Đã tìm thấy",
-  ENROLLED: "Đã đăng ký",
-  WAITLISTED: "Đã vào hàng chờ",
-  DROPPED: "Đã hủy lớp",
-  TRANSFERRED: "Đã chuyển lớp",
-  ENROLLED_SPECIAL: "Đã ghi danh đặc cách",
-  CAPACITY_UPDATED: "Đã cập nhật sĩ số",
-  CLASS_CREATED: "Đã mở lớp mới",
-  RANK: "Thứ hạng hàng chờ",
-  LEFT_WAITLIST: "Đã rút hàng chờ",
-  TIME_CONFLICT: "Trùng lịch học",
-  CREDIT_LIMIT_EXCEEDED: "Vượt hạn mức tín chỉ",
-  ALREADY_ENROLLED: "Đã đăng ký môn này",
-  ALREADY_WAITLISTED: "Đang trong hàng chờ",
-  CLASS_FULL: "Lớp đã đầy",
-  NOT_FOUND: "Không tìm thấy",
-  NO_MATCH: "Không có kết quả",
-  INVALID_PARAMETER: "Tham số không hợp lệ",
-  INVALID_CAPACITY: "Sĩ số không hợp lệ",
-  WAITLIST_BELOW_THRESHOLD: "Chưa đủ ngưỡng mở lớp",
-  MAX_OPEN_CLASS_REACHED: "Đã đạt giới hạn mở lớp",
-  DUPLICATE_CLASS_ID: "Trùng mã lớp",
-  REASON_REQUIRED: "Thiếu lý do đặc cách",
-};
 
 function esc(s) {
   return String(s ?? "")
@@ -51,18 +19,6 @@ function esc(s) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
-}
-
-function initialsOf(name) {
-  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "SV";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
-
-function timeToMinutes(hhmm) {
-  const [h, m] = String(hhmm || "07:00").split(":").map(Number);
-  return (Number.isFinite(h) ? h : 7) * 60 + (Number.isFinite(m) ? m : 0);
 }
 
 function statusTone(status) {
@@ -74,13 +30,9 @@ function statusTone(status) {
   return "err";
 }
 
-function pillClass(status) {
+function badgeClass(status) {
   const t = statusTone(status);
-  return t === "ok" ? "pill-pos" : t === "warn" ? "pill-warn" : "pill-neg";
-}
-
-function statusLabel(status) {
-  return STATUS_LABELS[status] || status;
+  return t === "ok" ? "badge-ok" : t === "warn" ? "badge-warn" : "badge-err";
 }
 
 async function runCmd(action, args = [], recordLog = true) {
@@ -90,9 +42,6 @@ async function runCmd(action, args = [], recordLog = true) {
     body: JSON.stringify({ action, args }),
   });
   const data = await res.json();
-  if (typeof data._elapsed_ms === "number" && $("engineLastMs")) {
-    $("engineLastMs").textContent = `C++17 · ${data._elapsed_ms.toFixed(2)} ms`;
-  }
   if (recordLog) {
     state.logs.unshift({
       time: new Date().toLocaleTimeString("vi-VN"),
@@ -101,187 +50,73 @@ async function runCmd(action, args = [], recordLog = true) {
       status: data.status || "OK",
       payload: data,
     });
-    if (state.logs.length > 100) state.logs.pop();
+    if (state.logs.length > 80) state.logs.pop();
     renderLogs();
   }
   return data;
 }
 
-// =========================================================================
-// 1. LOGIN & NAVIGATION
-// =========================================================================
-
-async function initLoginGateway() {
-  const ov = await runCmd("overview", [], false);
-  if (ov.status !== "OK") return;
-  state.overview = ov;
-
-  $("loginStatStudents").textContent = ov.students.length;
-  $("loginStatCourses").textContent = ov.courses.length;
-  $("loginStatClasses").textContent = ov.classes.length;
-
-  $("quickStudentChips").innerHTML = ov.students.slice(0, 6).map((s) => `
-    <button type="button" class="stu-chip" onclick="quickStudentLogin('${esc(s.student_id)}')">
-      <span class="chip-av">${esc(initialsOf(s.full_name))}</span>
-      <span class="chip-text">
-        <span class="stu-chip-name">${esc(s.full_name)}</span>
-        <span class="stu-chip-id">${esc(s.student_id)}</span>
-      </span>
-    </button>
-  `).join("");
-}
-
-window.quickStudentLogin = function (sid) {
-  $("loginStudentId").value = sid;
-  loginAsStudent(sid);
-};
-
-async function loginAsStudent(rawId) {
-  const errEl = $("loginError");
-  errEl.classList.add("hidden");
-  const res = await runCmd("student", [rawId], true);
-  if (res.status !== "FOUND") {
-    errEl.textContent = res.message || "Không tìm thấy mã số sinh viên";
-    errEl.classList.remove("hidden");
-    return;
-  }
-
-  state.role = "student";
-  state.activeStudentId = res.data.student_id;
-  state.selectedDay = 0;
-  state.filterActive = false;
-
-  document.querySelectorAll(".day-chip").forEach((c) => c.classList.toggle("active", c.dataset.day === "0"));
-  $("prefixInput").value = "";
-  $("prefixDrawer").classList.add("hidden");
-  $("prefixResults").innerHTML = "";
-  $("suggestMeta").textContent = "";
-  $("suggestResults").innerHTML = "";
-  $("stuLookupResult").innerHTML = "";
-
-  $("loginScreen").classList.add("hidden");
-  $("appShell").classList.remove("hidden", "role-admin");
-  $("navStudent").classList.remove("hidden");
-  $("navAdmin").classList.add("hidden");
-  $("tbStudentChip").classList.remove("hidden");
-  $("tbAdminTools").classList.add("hidden");
-  $("feedbackBanner").classList.add("hidden");
-
-  switchView("stu-catalog");
-  await refreshAll(false);
-}
-
-async function loginAsAdmin(name) {
-  state.role = "admin";
-  state.adminName = name.trim() || "Phòng Đào tạo";
-
-  $("loginScreen").classList.add("hidden");
-  $("appShell").classList.remove("hidden");
-  $("appShell").classList.add("role-admin");
-  $("tbAdminName").textContent = state.adminName;
-  $("navStudent").classList.add("hidden");
-  $("navAdmin").classList.remove("hidden");
-  $("tbStudentChip").classList.add("hidden");
-  $("tbAdminTools").classList.remove("hidden");
-  $("feedbackBanner").classList.add("hidden");
-
-  switchView("adm-overview");
-  await refreshAll(false);
-}
-
-function logoutToGateway() {
-  state.role = null;
-  state.activeStudentId = "";
-  state.studentProfile = null;
-  $("appShell").classList.add("hidden");
-  $("loginScreen").classList.remove("hidden");
-  $("feedbackBanner").classList.add("hidden");
-  initLoginGateway();
-}
-
-function switchView(viewId) {
-  document.querySelectorAll(".tb-link").forEach((b) => {
-    b.classList.toggle("active", b.dataset.view === viewId);
-  });
-  document.querySelectorAll(".view").forEach((v) => {
-    v.classList.toggle("active", v.id === `view-${viewId}`);
-  });
-}
-
-function switchInspectorTab(tabKey) {
-  document.querySelectorAll(".insp-tab").forEach((b) => {
-    b.classList.toggle("active", b.dataset.insp === tabKey);
-  });
-  $("capacityForm").classList.toggle("hidden", tabKey !== "cap");
-  $("openClassForm").classList.toggle("hidden", tabKey !== "open");
-}
-
-// =========================================================================
-// 2. FEEDBACK BANNER & SUGGESTION CARDS
-// =========================================================================
-
 function showFeedback(res, contextAction = "") {
   const banner = $("feedbackBanner");
-  banner.className = `feedback tone-${statusTone(res.status)}`;
-  $("feedbackStatus").className = `pill ${pillClass(res.status)}`;
-  $("feedbackStatus").textContent = statusLabel(res.status);
+  const tone = statusTone(res.status);
+  banner.className = `feedback tone-${tone}`;
+  $("feedbackStatus").className = `badge ${badgeClass(res.status)}`;
+  $("feedbackStatus").textContent = res.status;
   $("feedbackMessage").textContent = res.message || contextAction;
 
   const details = [];
   if (res.seq_no > 0 && res.status === "WAITLISTED") {
-    details.push(`Thứ hạng hiện tại: <strong>${res.rank}/${res.waitlist_total}</strong>`);
+    details.push(`<code>seq_no=${res.seq_no}</code> · Thứ hạng hiện tại: <strong>${res.rank}/${res.waitlist_total}</strong>`);
   }
   if (res.removed_waitlist_class_id) {
-    details.push(`Đã gỡ mục chờ tại lớp <code>${esc(res.removed_waitlist_class_id)}</code>`);
+    details.push(`Đã tự động gỡ mục chờ tại lớp <code>${esc(res.removed_waitlist_class_id)}</code> (không kích hoạt đôn).`);
   }
   if (res.status === "CLASS_CREATED") {
-    details.push(`Số lớp mở mới của học phần: <strong>${res.open_class_count}</strong>`);
+    details.push(`Số lớp mở mới của học phần (<code>open_class_count</code>): <strong>${res.open_class_count}</strong>`);
   }
   if (res.promotion) {
     const p = res.promotion;
-    if (p.promoted?.length) {
-      details.push("Đôn hàng chờ: " + p.promoted.map((x) => `<code>${esc(x.student_id)}</code>`).join(", "));
+    if (p.promoted && p.promoted.length) {
+      details.push("Đôn từ hàng chờ (MC2b): " + p.promoted.map((x) => `<code>${esc(x.student_id)}</code> (seq=${x.seq_no})`).join(", "));
     }
-    if (p.evicted?.length) {
-      details.push("Tự động loại khỏi chờ: " + p.evicted.map((x) => `<code>${esc(x.student_id)}</code> (${esc(statusLabel(x.reason))})`).join(", "));
+    if (p.evicted && p.evicted.length) {
+      details.push("Auto-Evict (RB8): " + p.evicted.map((x) => `<code>${esc(x.student_id)}</code> [${esc(x.reason)}${x.conflict_class_id ? " · " + esc(x.conflict_class_id) : ""}]`).join(", "));
+    }
+    if (p.waitlist_empty) {
+      details.push(`<code>WAITLIST_EMPTY</code>: Danh sách chờ đã cạn trước khi lấp hết chỗ trống.`);
     }
   }
   $("feedbackDetails").innerHTML = details.map((d) => `<div>${d}</div>`).join("");
 
   const sugWrap = $("feedbackSuggestions");
-  if (state.role === "student" && res.suggestions && res.suggestions.length > 0) {
+  if (res.suggestions && res.suggestions.length > 0) {
     sugWrap.innerHTML = `
-      <div class="sub-label">Lớp thay thế khớp lịch trống</div>
+      <div class="subhead">Gợi ý lớp thay thế khớp lịch trống tức thì <span class="req-tag">YCĐX2</span></div>
       ${renderSuggestionCards(res.suggestions, contextAction === "transfer" ? "transfer" : "register")}
     `;
   } else {
     sugWrap.innerHTML = "";
   }
-  banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function renderSuggestionCards(items, mode) {
-  if (!items || !items.length) {
-    return `<div class="empty-state">Không có lớp thay thế còn chỗ và khớp lịch trống</div>`;
-  }
-  return `<div class="stack-list">${items.map((c) => `
-    <div class="item-row">
+  if (!items || !items.length) return `<div class="muted">Không có lớp thay thế phù hợp.</div>`;
+  return `<div class="item-stack">${items.map((c) => `
+    <div class="row-card">
       <div>
-        <div class="cell-title">${esc(c.course_name)} <span class="cc-code">${esc(c.class_id)}</span></div>
-        <div class="cell-sub">${esc(c.schedule)} · ${esc(c.room)} · ${esc(c.lecturer)} · Còn <strong>${c.available_slots}</strong> chỗ</div>
+        <div class="cell-main"><span class="mono">${esc(c.class_id)}</span> · ${esc(c.course_name)}</div>
+        <div class="cell-sub">${esc(c.schedule)} · Phòng ${esc(c.room)} · GV: ${esc(c.lecturer)} · Còn <strong>${c.available_slots}</strong> chỗ (${c.enrolled_count}/${c.max_capacity})</div>
       </div>
-      <div class="row-actions">
+      <div class="row-card-actions">
         ${mode === "transfer"
-          ? `<button type="button" class="btn btn-primary btn-xs" onclick="pickTransferTarget('${esc(c.class_id)}')">Chọn</button>`
-          : `<button type="button" class="btn btn-primary btn-xs" onclick="doRegister('${esc(c.class_id)}')">Đăng ký</button>`}
+          ? `<button class="btn btn-primary btn-sm" onclick="pickTransferTarget('${esc(c.class_id)}')">Chọn lớp này</button>`
+          : `<button class="btn btn-primary btn-sm" onclick="doRegister('${esc(c.class_id)}')">Đăng ký ngay</button>`}
       </div>
     </div>
   `).join("")}</div>`;
 }
 
-// =========================================================================
-// 3. DATA REFRESH
-// =========================================================================
+// ---------------- Data Refresh ----------------
 
 async function refreshAll(keepFilter = false) {
   const ov = await runCmd("overview", [], false);
@@ -289,94 +124,60 @@ async function refreshAll(keepFilter = false) {
   state.overview = ov;
 
   populateSelects();
-
-  if (state.role === "student") {
-    await refreshStudentProfile();
-    if (keepFilter && state.filterActive) {
-      await applyFilter(false);
-    } else {
-      state.filterActive = false;
-      state.displayedClasses = [...ov.classes].sort((a, b) =>
-        b.available_slots !== a.available_slots
-          ? b.available_slots - a.available_slots
-          : a.class_id.localeCompare(b.class_id)
-      );
-      $("filterStatusLine").textContent = `${state.displayedClasses.length} lớp học phần đang mở`;
-      renderStudentClassList();
-    }
-  } else if (state.role === "admin") {
-    if (!state.selectedAdminStudentId && ov.students.length > 0) {
-      state.selectedAdminStudentId = ov.students[0].student_id;
-    }
-    renderAdminOverview();
-    renderAdminRoster();
-    await loadAdminStudentDetail(state.selectedAdminStudentId);
-    renderAdminClassesTable();
+  if (!state.activeStudentId && ov.students.length > 0) {
+    // Default to 25162136 (Le Hoang Vinh) if present, else first student.
+    const vinh = ov.students.find((s) => s.student_id === "25162136");
+    state.activeStudentId = vinh ? vinh.student_id : ov.students[0].student_id;
   }
+  $("activeStudentSelect").value = state.activeStudentId;
+
+  await refreshStudentProfile();
+  if (keepFilter && state.filterActive) {
+    await applyFilter(false);
+  } else {
+    state.filterActive = false;
+    state.displayedClasses = [...ov.classes].sort((a, b) =>
+      b.available_slots !== a.available_slots
+        ? b.available_slots - a.available_slots
+        : a.class_id.localeCompare(b.class_id)
+    );
+    $("filterStatusLine").textContent = `Đang hiển thị toàn bộ ${state.displayedClasses.length} lớp trong kỳ (sắp theo chỗ trống giảm dần).`;
+    renderClassTable();
+  }
+  renderAdminView();
 }
 
 function populateSelects() {
   const ov = state.overview;
+  const studentOpts = ov.students
+    .map((s) => `<option value="${esc(s.student_id)}">${esc(s.student_id)} — ${esc(s.full_name)} (${s.current_credits}/${s.max_credits} TC)</option>`)
+    .join("");
+  const curActive = $("activeStudentSelect").value || state.activeStudentId;
+  $("activeStudentSelect").innerHTML = studentOpts;
+  if (curActive) $("activeStudentSelect").value = curActive;
+
+  const curSpStu = $("spStudent").value;
+  $("spStudent").innerHTML = studentOpts;
+  if (curSpStu) $("spStudent").value = curSpStu;
+
   const courseOpts = ov.courses
-    .map((c) => `<option value="${esc(c.course_id)}">${esc(c.course_id)} — ${esc(c.course_name || "(Trống)")} (${c.credits} TC)</option>`)
+    .map((c) => `<option value="${esc(c.course_id)}">${esc(c.course_id)} — ${esc(c.course_name || "(Chưa có tên)")} (${c.credits} TC)</option>`)
     .join("");
   for (const id of ["suggestCourse", "opCourse"]) {
-    const el = $(id);
-    if (!el) continue;
-    const prev = el.value;
-    el.innerHTML = courseOpts;
-    if (prev) el.value = prev;
+    const prev = $(id).value;
+    $(id).innerHTML = courseOpts;
+    if (prev) $(id).value = prev;
   }
 
-  const stuOpts = ov.students
-    .map((s) => `<option value="${esc(s.student_id)}">${esc(s.student_id)} — ${esc(s.full_name)}</option>`)
+  const classOpts = ov.classes
+    .map((c) => `<option value="${esc(c.class_id)}">${esc(c.class_id)} (${c.enrolled_count}/${c.max_capacity}, chờ: ${c.waitlist_count})</option>`)
     .join("");
-  const spStu = $("spStudent");
-  if (spStu) {
-    const prev = spStu.value || state.selectedAdminStudentId;
-    spStu.innerHTML = stuOpts;
-    if (prev) spStu.value = prev;
-  }
-
-  const clsOpts = ov.classes
-    .map((c) => `<option value="${esc(c.class_id)}">${esc(c.class_id)} (${c.enrolled_count}/${c.max_capacity})</option>`)
-    .join("");
-  let hadPrevCap = false;
   for (const id of ["spClass", "capClass"]) {
-    const el = $(id);
-    if (!el) continue;
-    const prev = el.value;
-    if (id === "capClass") hadPrevCap = Boolean(prev);
-    el.innerHTML = clsOpts;
-    if (prev) el.value = prev;
+    const prev = $(id).value;
+    $(id).innerHTML = classOpts;
+    if (prev) $(id).value = prev;
   }
-  updateCapPreview(!hadPrevCap);
 }
-
-function updateCapPreview(syncInput = false) {
-  const box = $("capClassPreview");
-  const sel = $("capClass");
-  if (!box || !sel || !state.overview) return;
-  const c = state.overview.classes.find((x) => x.class_id === sel.value);
-  if (!c) {
-    box.innerHTML = `<span class="cell-sub">Chọn lớp học phần</span>`;
-    return;
-  }
-  if (syncInput && $("capNew")) {
-    $("capNew").value = c.max_capacity;
-  }
-  box.innerHTML = `
-    <div class="cell-title">${esc(c.course_name)}</div>
-    <div class="cell-sub"><span class="mono">${esc(c.class_id)}</span> · ${esc(c.schedule)} · ${esc(c.room)}</div>
-    <div class="cell-sub" style="margin-top:4px">
-      Sĩ số <strong>${c.enrolled_count}/${c.max_capacity}</strong> · Trống <strong>${c.available_slots}</strong> · Chờ <strong>${c.waitlist_count}</strong> · Đặc cách <strong>${c.special_count}</strong>
-    </div>
-  `;
-}
-
-// =========================================================================
-// 4. STUDENT PORTAL (LIVE CART + MODERN CLASS CARDS + TIMETABLE)
-// =========================================================================
 
 async function refreshStudentProfile() {
   if (!state.activeStudentId) return;
@@ -384,6 +185,7 @@ async function refreshStudentProfile() {
   if (res.status !== "FOUND") return;
   state.studentProfile = res.data;
 
+  // Fetch exact dynamic ranks via C++ YCĐX3 (rank) for every waitlisted class.
   state.waitlistRanks = {};
   for (const w of res.data.waitlisted) {
     const rk = await runCmd("rank", [state.activeStudentId, w.class_id], false);
@@ -391,780 +193,416 @@ async function refreshStudentProfile() {
       state.waitlistRanks[w.class_id] = `${rk.rank}/${rk.waitlist_total}`;
     }
   }
-  renderStudentChromeAndCart();
+  renderStudentPanel();
 }
 
-function renderStudentChromeAndCart() {
+// ---------------- Rendering ----------------
+
+function renderStudentPanel() {
   const s = state.studentProfile;
   if (!s) return;
-
+  $("stuName").textContent = s.full_name;
+  $("stuMeta").textContent = `${s.student_id} · ${s.major_code} · ${s.cohort} · ${s.email}`;
   const isOver = s.current_credits > s.max_credits;
+  $("stuCredits").textContent = `${s.current_credits} / ${s.max_credits} TC`;
+  $("stuCredits").className = `credit-val mono ${isOver ? "over" : ""}`;
   const pct = Math.min(100, s.max_credits > 0 ? Math.round((s.current_credits / s.max_credits) * 100) : 0);
+  $("creditBar").style.width = `${pct}%`;
+  $("creditBar").className = `progress-fill ${isOver ? "over" : ""}`;
 
-  // Topbar user chip
-  $("tbAvatar").textContent = initialsOf(s.full_name);
-  $("tbAccName").textContent = s.full_name;
-  $("tbAccSub").textContent = `${s.student_id} · ${s.major_code}`;
-  $("tbCreditsPill").textContent = `${s.current_credits}/${s.max_credits} TC`;
-  $("tbCreditsPill").className = `credit-pill mono ${isOver ? "over" : ""}`;
-
-  const wb = $("tbWaitCount");
-  if (s.waitlisted.length > 0) {
-    wb.textContent = s.waitlisted.length;
-    wb.classList.remove("hidden");
+  // Enrolled list
+  if (!s.enrolled.length) {
+    $("enrolledList").innerHTML = `<div class="muted">Sinh viên chưa ghi danh lớp nào.</div>`;
   } else {
-    wb.classList.add("hidden");
+    $("enrolledList").innerHTML = s.enrolled.map((e) => `
+      <div class="row-card">
+        <div>
+          <div class="cell-main">
+            <span class="mono">${esc(e.class_id)}</span> · ${esc(e.course_name)}
+            ${e.is_special ? `<span class="badge badge-warn">SPECIAL</span>` : ""}
+          </div>
+          <div class="cell-sub">${esc(e.schedule)} · ${e.credits} TC${e.is_special ? ` · Lý do: ${esc(e.special_reason)}` : ""}</div>
+        </div>
+        <div class="row-card-actions">
+          <button class="btn btn-secondary btn-sm" onclick="openTransferModal('${esc(e.class_id)}', '${esc(e.course_id)}')">Chuyển lớp</button>
+          <button class="btn btn-danger btn-sm" onclick="doDrop('${esc(e.class_id)}')">Hủy</button>
+        </div>
+      </div>
+    `).join("");
   }
 
-  // Live Right Cart ("Học phần của tôi")
-  $("cartStudentSub").textContent = `${s.student_id} · ${s.major_code} ${s.cohort}`;
-  $("cartCreditVal").textContent = s.current_credits;
-  $("cartCreditVal").className = `mono ${isOver ? "over" : ""}`;
-  $("cartCreditMax").textContent = `/${s.max_credits} TC`;
-  $("cartCreditBar").style.width = `${pct}%`;
-  $("cartCreditBar").className = `meter-fill ${isOver ? "over" : ""}`;
-  $("cartEnrolledCount").textContent = s.enrolled.length;
-  $("cartWaitCount").textContent = s.waitlisted.length;
-
-  $("cartEnrolledList").innerHTML = s.enrolled.length
-    ? s.enrolled.map((e) => `
-        <div class="cart-item">
-          <div class="ci-top">
-            <span class="ci-name">${esc(e.course_name)}</span>
-            <span class="pill mono">${e.credits} TC</span>
-          </div>
-          <div class="ci-sub"><span class="mono">${esc(e.class_id)}</span> · ${esc(e.schedule)}${e.is_special ? " · Đặc cách" : ""}</div>
-          <div class="ci-actions">
-            <button type="button" class="btn btn-secondary btn-xs" onclick="openTransferModal('${esc(e.class_id)}', '${esc(e.course_id)}', this)">Chuyển lớp</button>
-            <button type="button" class="btn btn-danger btn-xs" onclick="doDrop('${esc(e.class_id)}')">Hủy</button>
-          </div>
-        </div>
-      `).join("")
-    : `<div class="cart-empty">Chưa đăng ký lớp nào</div>`;
-
-  $("cartWaitList").innerHTML = s.waitlisted.length
-    ? s.waitlisted.map((w) => {
-        const rk = state.waitlistRanks[w.class_id] || "—";
-        return `
-          <div class="cart-item">
-            <div class="ci-top">
-              <span class="ci-name">${esc(w.course_name)}</span>
-              <span class="pill pill-accent mono">#${esc(rk)}</span>
-            </div>
-            <div class="ci-sub mono">${esc(w.class_id)}</div>
-            <div class="ci-actions">
-              <button type="button" class="btn btn-secondary btn-xs" onclick="doCheckRank('${esc(w.class_id)}')">Thứ hạng</button>
-              <button type="button" class="btn btn-danger btn-xs" onclick="doWithdraw('${esc(w.class_id)}')">Rút chờ</button>
-            </div>
-          </div>
-        `;
-      }).join("")
-    : `<div class="cart-empty">Không có lớp đang chờ</div>`;
-
-  // Schedule tab full lists
-  $("enrolledList").innerHTML = s.enrolled.length
-    ? s.enrolled.map((e) => `
-        <div class="item-row">
+  // Waitlisted list
+  if (!s.waitlisted.length) {
+    $("waitlistList").innerHTML = `<div class="muted">Sinh viên không nằm trong danh sách chờ nào.</div>`;
+  } else {
+    $("waitlistList").innerHTML = s.waitlisted.map((w) => {
+      const rankTxt = state.waitlistRanks[w.class_id] || "—";
+      return `
+        <div class="row-card">
           <div>
-            <div class="cell-title">${esc(e.course_name)} <span class="cc-code">${esc(e.class_id)}</span> ${e.is_special ? `<span class="pill pill-warn">Đặc cách</span>` : ""}</div>
-            <div class="cell-sub">${esc(e.schedule)} · ${e.credits} TC</div>
+            <div class="cell-main">
+              <span class="mono">${esc(w.class_id)}</span> · ${esc(w.course_name)}
+              <span class="badge badge-info">Hạng ${esc(rankTxt)}</span>
+            </div>
+            <div class="cell-sub mono">seq_no=${w.seq_no} · ${esc(w.timestamp)}</div>
           </div>
-          <div class="row-actions">
-            <button type="button" class="btn btn-secondary btn-xs" onclick="openTransferModal('${esc(e.class_id)}', '${esc(e.course_id)}', this)">Chuyển lớp</button>
-            <button type="button" class="btn btn-danger btn-xs" onclick="doDrop('${esc(e.class_id)}')">Hủy</button>
+          <div class="row-card-actions">
+            <button class="btn btn-secondary btn-sm" onclick="doCheckRank('${esc(w.class_id)}')">Xem hạng</button>
+            <button class="btn btn-danger btn-sm" onclick="doWithdraw('${esc(w.class_id)}')">Rút chờ</button>
           </div>
         </div>
-      `).join("")
-    : `<div class="empty-state">Chưa đăng ký lớp học phần nào</div>`;
+      `;
+    }).join("");
+  }
 
-  $("waitlistList").innerHTML = s.waitlisted.length
-    ? s.waitlisted.map((w) => {
-        const rk = state.waitlistRanks[w.class_id] || "—";
-        return `
-          <div class="item-row">
-            <div>
-              <div class="cell-title">${esc(w.course_name)} <span class="cc-code">${esc(w.class_id)}</span> <span class="pill pill-accent mono">#${esc(rk)}</span></div>
-            </div>
-            <div class="row-actions">
-              <button type="button" class="btn btn-secondary btn-xs" onclick="doCheckRank('${esc(w.class_id)}')">Thứ hạng</button>
-              <button type="button" class="btn btn-danger btn-xs" onclick="doWithdraw('${esc(w.class_id)}')">Rút chờ</button>
-            </div>
-          </div>
-        `;
-      }).join("")
-    : `<div class="empty-state">Không có lớp đang chờ</div>`;
-
-  renderTimetable(s.enrolled);
-}
-
-function renderTimetable(enrolled) {
+  // Weekly Timetable Grid
   const days = [
     { d: 2, label: "Thứ 2" }, { d: 3, label: "Thứ 3" }, { d: 4, label: "Thứ 4" },
     { d: 5, label: "Thứ 5" }, { d: 6, label: "Thứ 6" }, { d: 7, label: "Thứ 7" },
     { d: 8, label: "CN" },
   ];
-  const START = 420, END = 1080, PX = 44 / 60;
-
-  let html = `<div class="tt-head-cell">Giờ</div>`;
-  for (const { label } of days) html += `<div class="tt-head-cell">${label}</div>`;
-
-  html += `<div class="tt-axis">`;
-  for (let h = 7; h <= 17; ++h) {
-    const topPos = h === 7 ? 10 : (h - 7) * 44;
-    html += `<div class="tt-hr" style="top:${topPos}px">${String(h).padStart(2, "0")}:00</div>`;
-  }
-  html += `</div>`;
-
-  const courseColors = {};
-  let colorIdx = 0;
-  for (const e of enrolled) {
-    if (!(e.course_id in courseColors)) courseColors[e.course_id] = colorIdx++ % 4;
-  }
-
-  for (const { d } of days) {
-    html += `<div class="tt-lane">`;
-    for (const e of enrolled.filter((x) => x.day === d)) {
-      const sMin = Math.max(START, Math.min(END - 30, e.start_minute));
-      const eMin = Math.max(sMin + 30, Math.min(END, e.end_minute));
-      const top = Math.round((sMin - START) * PX);
-      const height = Math.max(44, Math.round((eMin - sMin) * PX) - 2);
-      const clsTone = e.is_special ? "special" : `c-${courseColors[e.course_id]}`;
-      const timeStr = e.schedule.split(" ").slice(1).join(" ");
-      html += `
-        <button type="button" class="tt-event ${clsTone}" style="top:${top}px;height:${height}px"
-             title="${esc(e.course_name)} (${esc(e.class_id)} · ${esc(e.schedule)})"
-             onclick="openTransferModal('${esc(e.class_id)}', '${esc(e.course_id)}', this)">
-          <span class="tt-name">${esc(e.course_name)}</span>
-          <span class="tt-id">${esc(e.class_id)}</span>
-          ${height >= 64 ? `<span class="tt-time">${esc(timeStr)}</span>` : ""}
-        </button>`;
-    }
-    html += `</div>`;
-  }
-  $("timetableBoard").innerHTML = html;
-}
-
-function renderStudentClassList() {
-  const wrap = $("stuClassList");
-  if (!state.displayedClasses.length) {
-    wrap.innerHTML = `<div class="surface-card pad-card"><div class="empty-state">Không có lớp học phần phù hợp</div></div>`;
-    return;
-  }
-  const enrolledList = state.studentProfile?.enrolled || [];
-  const waitlistedList = state.studentProfile?.waitlisted || [];
-
-  wrap.innerHTML = state.displayedClasses.map((c) => {
-    const ratio = c.max_capacity > 0 ? Math.min(100, Math.round((c.enrolled_count / c.max_capacity) * 100)) : 100;
-    const barTone = c.enrolled_count > c.max_capacity ? "over" : c.available_slots === 0 ? "full" : "";
-    const freeTxt = c.available_slots > 0
-      ? `<span class="seat-free">Còn ${c.available_slots} chỗ</span>`
-      : `<span class="seat-full">Chờ ${c.waitlist_count}</span>`;
-
-    const isEnrolledHere = enrolledList.some((e) => e.class_id === c.class_id);
-    const sameCourseEn = enrolledList.find((e) => e.course_id === c.course_id && e.class_id !== c.class_id);
-    const isWaitHere = waitlistedList.some((w) => w.class_id === c.class_id);
-    const conflict = !isEnrolledHere
-      ? enrolledList.find((e) =>
-          (!sameCourseEn || e.class_id !== sameCourseEn.class_id) &&
-          e.day === c.day && e.start_minute < c.end_minute && c.start_minute < e.end_minute
-        )
-      : null;
-
-    let badge = "";
-    let cardMod = "";
-    let mainBtn = `<button type="button" class="btn btn-primary btn-sm" onclick="doRegister('${esc(c.class_id)}')">${c.available_slots > 0 ? "Đăng ký" : "Vào chờ"}</button>`;
-    if (isEnrolledHere) {
-      badge = `<span class="pill pill-pos">Đang học</span>`;
-      cardMod = "is-enrolled";
-      mainBtn = `<button type="button" class="btn btn-danger btn-sm" onclick="doDrop('${esc(c.class_id)}')">Hủy</button>`;
-    } else if (isWaitHere) {
-      const rk = state.waitlistRanks[c.class_id] || "";
-      badge = `<span class="pill pill-accent mono">Chờ${rk ? " #" + esc(rk) : ""}</span>`;
-      mainBtn = `<button type="button" class="btn btn-danger btn-sm" onclick="doWithdraw('${esc(c.class_id)}')">Rút chờ</button>`;
-    } else if (sameCourseEn) {
-      badge = `<span class="pill pill-accent">Cùng môn</span>`;
-      mainBtn = `<button type="button" class="btn btn-secondary btn-sm" onclick="directTransfer('${esc(sameCourseEn.class_id)}', '${esc(c.class_id)}')">Chuyển lớp</button>`;
-    } else if (conflict) {
-      badge = `<span class="pill pill-neg">Trùng giờ</span>`;
-      cardMod = "is-conflict";
-    }
-
-    return `
-      <article class="class-card ${cardMod}">
-        <div class="cc-info">
-          <div class="cc-top">
-            <span class="cc-course">${esc(c.course_name)}</span>
-            ${c.is_added ? `<span class="pill pill-accent">Mở thêm</span>` : ""}
-            ${badge}
+  $("timetableGrid").innerHTML = days.map(({ d, label }) => {
+    const slots = s.enrolled
+      .filter((e) => e.day === d)
+      .sort((a, b) => a.start_minute - b.start_minute);
+    const body = slots.length
+      ? slots.map((e) => `
+          <div class="tt-slot ${e.is_special ? "special" : ""}">
+            <span class="mono"><strong>${esc(e.class_id)}</strong></span>
+            <span class="muted"> · ${esc(e.schedule.split(" ").slice(1).join(" "))}</span>
           </div>
-          <div class="cc-meta">
-            <span class="cc-code">${esc(c.class_id)}</span>
-            <span class="cc-sched">${esc(c.schedule)}</span>
-            <span>${c.credits} TC · ${esc(c.department_code)}</span>
-            <span>${esc(c.room)} · ${esc(c.lecturer)}</span>
-          </div>
-        </div>
-
-        <div class="cc-seat">
-          <div class="seat-top"><span class="mono">${c.enrolled_count}/${c.max_capacity}</span>${freeTxt}</div>
-          <div class="seat-bar"><div class="seat-bar-fill ${barTone}" style="width:${ratio}%"></div></div>
-        </div>
-
-        <div class="cc-actions">
-          ${mainBtn}
-          <button type="button" class="btn btn-ghost btn-sm" onclick="openAltModal('${esc(c.course_id)}', '${esc(c.class_id)}', this)">Thay thế</button>
-        </div>
-      </article>
-    `;
+        `).join("")
+      : `<span class="muted" style="font-size:12px;padding-top:3px">Trống</span>`;
+    return `<div class="tt-col"><div class="tt-day">${label}</div><div class="tt-slots">${body}</div></div>`;
   }).join("");
 }
 
-async function applyFilter(logIt = true) {
-  const mn = Number($("filterMinCr").value);
-  const mx = Number($("filterMaxCr").value);
-  const dept = $("filterDept").value.trim().toUpperCase();
-
-  if (state.selectedDay === 0) {
-    if (!Number.isFinite(mn) || !Number.isFinite(mx) || mn < 0 || mx < 0 || mn > mx) {
-      state.displayedClasses = [];
-      $("filterStatusLine").textContent = "Khoảng tín chỉ không hợp lệ";
-      showFeedback({ status: "INVALID_PARAMETER", message: "Khoảng tín chỉ phải là số không âm và từ nhỏ đến lớn" }, "Lọc lớp học phần");
-      renderStudentClassList();
-      return;
-    }
-    const all = state.overview?.classes || [];
-    const filtered = all
-      .filter((c) => c.credits >= mn && c.credits <= mx && (!dept || (c.department_code || "").toUpperCase() === dept))
-      .sort((a, b) =>
-        b.available_slots !== a.available_slots
-          ? b.available_slots - a.available_slots
-          : a.class_id.localeCompare(b.class_id)
-      );
-    state.filterActive = Boolean(dept || mn !== 2 || mx !== 4);
-    state.displayedClasses = filtered;
-    $("filterStatusLine").textContent = state.filterActive
-      ? `${filtered.length} lớp · Tất cả các thứ · ${mn}–${mx} TC${dept ? ` · ${dept}` : ""}`
-      : `${filtered.length} lớp học phần đang mở`;
-    renderStudentClassList();
+function renderClassTable() {
+  const tbody = $("classTableBody");
+  if (!state.displayedClasses.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="muted">Không có lớp học phần nào khớp điều kiện lọc.</td></tr>`;
     return;
   }
-
-  const day = String(state.selectedDay);
-  const args = dept ? [String(mn), String(mx), day, dept] : [String(mn), String(mx), day];
-  const res = await runCmd("filter", args, logIt);
-  state.filterActive = true;
-  if (res.status === "OK") {
-    state.displayedClasses = res.items || [];
-    const dayTxt = state.selectedDay === 8 ? "CN" : `Thứ ${state.selectedDay}`;
-    $("filterStatusLine").textContent = `${state.displayedClasses.length} lớp · ${dayTxt} · ${mn}–${mx} TC${dept ? ` · ${dept}` : ""}`;
-  } else {
-    state.displayedClasses = [];
-    $("filterStatusLine").textContent = res.message || "Không tìm thấy lớp";
-    showFeedback(res, "Lọc lớp học phần");
-  }
-  renderStudentClassList();
+  tbody.innerHTML = state.displayedClasses.map((c) => `
+    <tr>
+      <td>
+        <div class="cell-main mono">${esc(c.class_id)} ${c.is_added ? `<span class="badge badge-info">Mở thêm</span>` : ""}</div>
+        <div class="cell-sub">${esc(c.course_id)} — ${esc(c.course_name)}</div>
+      </td>
+      <td>
+        <div><strong>${c.credits} TC</strong></div>
+        <div class="cell-sub">${esc(c.department_code)}</div>
+      </td>
+      <td>
+        <div class="mono">${esc(c.schedule)}</div>
+        <div class="cell-sub">Phòng ${esc(c.room)} · ${esc(c.lecturer)}</div>
+      </td>
+      <td class="num mono">
+        <div>${c.enrolled_count}/${c.max_capacity}${c.special_count > 0 ? ` <span class="badge badge-warn">+${c.special_count} SP</span>` : ""}</div>
+        <div class="cell-sub">Trống: <strong>${c.available_slots}</strong> · Chờ: ${c.waitlist_count}</div>
+      </td>
+      <td class="actions-col">
+        <button class="btn btn-primary btn-sm" onclick="doRegister('${esc(c.class_id)}')">Đăng ký</button>
+        <button class="btn btn-ghost btn-sm" onclick="quickSuggest('${esc(c.course_id)}', '${esc(c.class_id)}')" title="Gợi ý lớp thay thế (YCĐX2)">Thay thế</button>
+      </td>
+    </tr>
+  `).join("");
 }
 
-async function doPrefixSearch() {
-  const q = $("prefixInput").value;
-  if (!q.trim()) {
-    $("prefixDrawer").classList.add("hidden");
-    $("prefixResults").innerHTML = "";
-    return;
-  }
-  const res = await runCmd("prefix", [q, "10"]);
-  $("prefixDrawer").classList.remove("hidden");
-  if (res.status === "OK") {
-    $("prefixMeta").textContent = `${res.total_matches} học phần phù hợp`;
-    $("prefixResults").innerHTML = res.items.map((x) => `
-      <div class="prefix-card">
-        <div>
-          <div class="cell-title">${esc(x.course_name || "(Trống)")}</div>
-          <div class="cell-sub"><span class="mono">${esc(x.course_id)}</span> · ${x.credits} TC · ${esc(x.department_code)} · ${x.open_class_count} lớp</div>
-        </div>
-        <button type="button" class="btn btn-secondary btn-xs" onclick="openAltModal('${esc(x.course_id)}', '', this)">Xem lớp</button>
-      </div>
-    `).join("");
-  } else {
-    $("prefixMeta").textContent = res.message || "Không tìm thấy học phần";
-    $("prefixResults").innerHTML = "";
-  }
-}
-
-window.doRegister = async function (classId) {
-  closeAlt();
-  const res = await runCmd("register", [state.activeStudentId, classId]);
-  showFeedback(res, "Đăng ký lớp học phần");
-  await refreshAll(state.filterActive);
-};
-
-window.doDrop = async function (classId) {
-  const res = await runCmd("drop", [state.activeStudentId, classId]);
-  showFeedback(res, "Hủy lớp học phần");
-  await refreshAll(state.filterActive);
-};
-
-window.directTransfer = async function (oldId, newId) {
-  const res = await runCmd("transfer", [state.activeStudentId, oldId, newId]);
-  showFeedback(res, "Chuyển lớp học phần");
-  await refreshAll(state.filterActive);
-};
-
-window.doCheckRank = async function (classId) {
-  const res = await runCmd("rank", [state.activeStudentId, classId]);
-  showFeedback(res, "Kiểm tra thứ hạng chờ");
-  await refreshStudentProfile();
-};
-
-window.doWithdraw = async function (classId) {
-  const res = await runCmd("withdraw", [state.activeStudentId, classId]);
-  showFeedback(res, "Rút khỏi danh sách chờ");
-  await refreshAll(state.filterActive);
-};
-
-window.openAltModal = async function (courseId, excludeId, openerEl = null) {
-  state.lastModalOpener = openerEl || document.activeElement;
-  $("altSubtitle").textContent = excludeId ? `${courseId} · Loại trừ ${excludeId}` : courseId;
-  $("altModalBody").innerHTML = `<div class="empty-state">Đang tải danh sách...</div>`;
-  $("altModal").classList.remove("hidden");
-  $("closeAltModal").focus();
-  const args = excludeId ? [state.activeStudentId, courseId, excludeId] : [state.activeStudentId, courseId];
-  const res = await runCmd("suggest", args);
-  $("altModalBody").innerHTML = res.status === "OK"
-    ? renderSuggestionCards(res.items, "register")
-    : `<div class="empty-state">${esc(res.message)}</div>`;
-};
-
-window.openTransferModal = async function (oldClassId, courseId, openerEl = null) {
-  state.lastModalOpener = openerEl || document.activeElement;
-  state.transferCtx = { oldClassId, courseId };
-  $("transferSubtitle").textContent = `${oldClassId} · ${courseId}`;
-  $("transferTargetInput").value = "";
-  $("transferAltList").innerHTML = `<div class="empty-state">Đang tìm lớp phù hợp...</div>`;
-  $("transferModal").classList.remove("hidden");
-  $("transferTargetInput").focus();
-  const sug = await runCmd("suggest", [state.activeStudentId, courseId, oldClassId]);
-  $("transferAltList").innerHTML = sug.status === "OK"
-    ? renderSuggestionCards(sug.items, "transfer")
-    : `<div class="empty-state">${esc(sug.message)}</div>`;
-};
-
-window.pickTransferTarget = (cid) => {
-  $("transferTargetInput").value = cid;
-  $("confirmTransferBtn").focus();
-};
-
-// =========================================================================
-// 5. ADMIN PORTAL
-// =========================================================================
-
-function renderAdminOverview() {
+function renderAdminView() {
   const ov = state.overview;
   if (!ov) return;
-  const totalWait = ov.courses.reduce((sum, c) => sum + (c.total_waitlist || 0), 0);
-  $("admKpiStudents").textContent = ov.students.length;
-  $("admKpiCourses").textContent = ov.courses.length;
-  $("admKpiClasses").textContent = ov.classes.length;
-  $("admKpiWaitTotal").textContent = totalWait;
-  $("admConfigTag").textContent = `Ngưỡng k=${ov.config.k} · Trần n=${ov.config.n}`;
+  $("kpiK").textContent = ov.config.k;
+  $("kpiN").textContent = ov.config.n;
+  $("kpiSeq").textContent = ov.config.next_seq_no;
+  $("kpiTotals").textContent = `${ov.students.length} / ${ov.courses.length} / ${ov.classes.length}`;
 
-  $("admCoursesBody").innerHTML = ov.courses.map((c) => {
+  $("adminCoursesBody").innerHTML = ov.courses.map((c) => {
     const canOpen = c.total_waitlist > ov.config.k && c.added_class_count < ov.config.n;
     const hitLimit = c.added_class_count >= ov.config.n;
-    const badge = canOpen
-      ? `<span class="pill pill-pos">Đủ điều kiện</span>`
+    const statusBadge = canOpen
+      ? `<span class="badge badge-ok">Đủ điều kiện mở lớp</span>`
       : hitLimit
-      ? `<span class="pill pill-neg">Chạm trần n</span>`
-      : `<span class="pill">Ổn định</span>`;
+      ? `<span class="badge badge-err">Chạm trần n</span>`
+      : `<span class="badge">Chưa vượt k</span>`;
     return `
       <tr>
-        <td>
-          <div class="cell-title">${esc(c.course_name || "(Trống)")}</div>
-          <div class="cell-sub mono">${esc(c.course_id)}</div>
-        </td>
-        <td><span class="mono">${c.credits} TC</span> · ${esc(c.department_code)}</td>
-        <td class="right mono">${c.open_class_count}</td>
-        <td class="right mono">${c.added_class_count} / ${ov.config.n}</td>
-        <td class="right mono"><strong>${c.total_waitlist}</strong></td>
-        <td>${badge}</td>
-        <td class="right">
-          <button type="button" class="btn btn-secondary btn-xs" onclick="adminJumpOpen('${esc(c.course_id)}')">Mở lớp</button>
-        </td>
+        <td class="mono"><strong>${esc(c.course_id)}</strong></td>
+        <td>${esc(c.course_name || "(Trống)")}</td>
+        <td class="num mono">${c.open_class_count}</td>
+        <td class="num mono">${c.added_class_count} / ${ov.config.n}</td>
+        <td class="num mono"><strong>${c.total_waitlist}</strong> / &gt;${ov.config.k}</td>
+        <td>${statusBadge}</td>
       </tr>
     `;
   }).join("");
+
+  $("adminClassesBody").innerHTML = ov.classes.map((c) => `
+    <tr>
+      <td class="mono"><strong>${esc(c.class_id)}</strong> ${c.is_added ? `<span class="badge badge-info">Mở thêm</span>` : ""}</td>
+      <td class="cell-sub mono">${esc(c.schedule)} · ${esc(c.room)}</td>
+      <td class="num mono">${c.enrolled_count} / ${c.max_capacity}</td>
+      <td class="num mono">${c.special_count}</td>
+      <td class="num mono"><strong>${c.available_slots}</strong></td>
+      <td class="num mono">${c.waitlist_count}</td>
+    </tr>
+  `).join("");
 }
-
-window.adminJumpOpen = function (courseId) {
-  $("opCourse").value = courseId;
-  switchView("adm-classes");
-  switchInspectorTab("open");
-  $("opClassId").focus();
-};
-
-function renderAdminRoster(filterQuery = "") {
-  const ov = state.overview;
-  if (!ov) return;
-  const q = filterQuery.trim().toLowerCase();
-  const list = q
-    ? ov.students.filter((s) =>
-        s.student_id.toLowerCase().includes(q) || s.full_name.toLowerCase().includes(q) || s.major_code.toLowerCase().includes(q)
-      )
-    : ov.students;
-  $("admStudentList").innerHTML = list.length
-    ? list.map((s) => `
-        <button type="button" class="roster-item ${s.student_id === state.selectedAdminStudentId ? "active" : ""}"
-                onclick="selectAdminStudent('${esc(s.student_id)}')">
-          <span class="roster-info">
-            <span class="cell-title">${esc(s.full_name)}</span>
-            <span class="cell-sub mono">${esc(s.student_id)} · ${esc(s.major_code)}</span>
-          </span>
-          <span class="pill ${s.current_credits > s.max_credits ? "pill-neg" : "pill-accent"} mono">${s.current_credits}/${s.max_credits}</span>
-        </button>
-      `).join("")
-    : `<div class="empty-state">Không tìm thấy sinh viên</div>`;
-}
-
-window.selectAdminStudent = async function (sid) {
-  state.selectedAdminStudentId = sid;
-  $("spStudent").value = sid;
-  renderAdminRoster($("admStudentSearchInput")?.value || "");
-  await loadAdminStudentDetail(sid);
-};
-
-async function loadAdminStudentDetail(sid) {
-  if (!sid) return;
-  const res = await runCmd("student", [sid], false);
-  if (res.status !== "FOUND") return;
-  const s = res.data;
-  $("admStuName").textContent = s.full_name;
-  $("admStuSub").textContent = `${s.student_id} · ${s.major_code} · ${s.cohort} · ${s.email}`;
-  $("admStuCreditsBadge").textContent = `${s.current_credits} / ${s.max_credits} TC`;
-  $("admStuCreditsBadge").className = `pill ${s.current_credits > s.max_credits ? "pill-neg" : "pill-accent"} mono`;
-
-  $("admStuEnrolled").innerHTML = s.enrolled.length
-    ? s.enrolled.map((e) => `
-        <div class="item-row">
-          <div>
-            <div class="cell-title">${esc(e.course_name)} <span class="cc-code">${esc(e.class_id)}</span> ${e.is_special ? `<span class="pill pill-warn">Đặc cách</span>` : ""}</div>
-            <div class="cell-sub">${esc(e.schedule)} · ${e.credits} TC${e.is_special ? ` · ${esc(e.special_reason)}` : ""}</div>
-          </div>
-        </div>
-      `).join("")
-    : `<div class="empty-state">Chưa đăng ký lớp nào</div>`;
-
-  $("admStuWaitlisted").innerHTML = s.waitlisted.length
-    ? s.waitlisted.map((w) => `
-        <div class="item-row">
-          <div>
-            <div class="cell-title">${esc(w.course_name || "")} <span class="cc-code">${esc(w.class_id)}</span></div>
-            <div class="cell-sub mono">Vào chờ lúc ${esc(w.timestamp)}</div>
-          </div>
-        </div>
-      `).join("")
-    : `<div class="empty-state">Không có lớp đang chờ</div>`;
-}
-
-function renderAdminClassesTable() {
-  const ov = state.overview;
-  if (!ov) return;
-  const activeCapId = $("capClass")?.value || "";
-  $("admClassCount").textContent = `${ov.classes.length} lớp`;
-  $("admClassesBody").innerHTML = ov.classes.map((c) => {
-    const ratio = c.max_capacity > 0 ? Math.min(100, Math.round((c.enrolled_count / c.max_capacity) * 100)) : 100;
-    const tone = c.enrolled_count > c.max_capacity ? "over" : c.available_slots === 0 ? "full" : "";
-    const isSel = c.class_id === activeCapId;
-    return `
-      <tr class="clickable-row ${isSel ? "is-selected" : ""}" onclick="adminSelectClassRow('${esc(c.class_id)}', ${c.max_capacity})">
-        <td>
-          <div class="cell-title">${esc(c.course_name)} ${c.is_added ? `<span class="pill pill-accent">Mở thêm</span>` : ""}</div>
-          <div class="cell-sub mono">${esc(c.class_id)}${c.special_count > 0 ? ` · +${c.special_count} đặc cách` : ""}</div>
-        </td>
-        <td>
-          <div class="mono nowrap" style="font-size:12.5px">${esc(c.schedule)}</div>
-          <div class="cell-sub">${esc(c.room)} · ${esc(c.lecturer)}</div>
-        </td>
-        <td style="min-width:136px">
-          <div class="seat-top"><span class="mono">${c.enrolled_count}/${c.max_capacity}</span><span class="${c.available_slots > 0 ? "seat-free" : "seat-full"}">Trống ${c.available_slots}</span></div>
-          <div class="seat-bar"><div class="seat-bar-fill ${tone}" style="width:${ratio}%"></div></div>
-        </td>
-        <td class="right mono"><strong>${c.waitlist_count}</strong></td>
-        <td class="right">
-          <button type="button" class="btn btn-secondary btn-xs" onclick="event.stopPropagation(); adminFillCapacity('${esc(c.class_id)}', ${c.max_capacity + 2})">Sĩ số</button>
-        </td>
-      </tr>
-    `;
-  }).join("");
-}
-
-window.adminSelectClassRow = function (classId, currentCap) {
-  switchInspectorTab("cap");
-  $("capClass").value = classId;
-  $("capNew").value = currentCap;
-  updateCapPreview(false);
-  renderAdminClassesTable();
-};
-
-window.adminFillCapacity = function (classId, suggestedCap) {
-  switchInspectorTab("cap");
-  $("capClass").value = classId;
-  $("capNew").value = suggestedCap;
-  updateCapPreview(false);
-  renderAdminClassesTable();
-  $("capNew").focus();
-};
 
 function renderLogs() {
-  if ($("tbLogCount")) $("tbLogCount").textContent = state.logs.length;
-  const list = $("engineLogList");
-  if (!list) return;
+  $("logCount").textContent = state.logs.length;
   if (!state.logs.length) {
-    list.innerHTML = `<div class="empty-state">Chưa có lệnh nào được thực thi</div>`;
+    $("engineLogList").innerHTML = `<div class="muted">Chưa có lệnh nào được thực thi.</div>`;
     return;
   }
-  list.innerHTML = state.logs.map((l) => `
+  $("engineLogList").innerHTML = state.logs.map((l) => `
     <div class="log-item">
       <div class="log-head">
         <div>
-          <span class="pill ${pillClass(l.status)} mono">${esc(l.status)}</span>
-          <code style="margin-left:8px">${esc(l.cmd)}</code>
+          <span class="badge ${badgeClass(l.status)}">${esc(l.status)}</span>
+          <code style="margin-left:6px">${esc(l.cmd)}</code>
         </div>
-        <div class="cell-sub mono">${esc(l.time)} · ${l.ms.toFixed(2)} ms</div>
+        <div class="muted mono">${esc(l.time)} · ${l.ms} ms</div>
       </div>
       <details>
-        <summary class="cell-sub" style="cursor:pointer;margin-top:6px">Chi tiết JSON</summary>
+        <summary class="muted" style="cursor:pointer;margin-top:4px">Xem phản hồi JSON từ C++</summary>
         <pre class="log-pre">${esc(JSON.stringify(l.payload, null, 2))}</pre>
       </details>
     </div>
   `).join("");
 }
 
-// =========================================================================
-// 6. EVENT BINDINGS
-// =========================================================================
+// ---------------- Interactive Actions ----------------
 
-document.querySelectorAll(".role-tab").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".role-tab").forEach((t) => {
-      const active = t === tab;
-      t.classList.toggle("active", active);
-      t.setAttribute("aria-selected", String(active));
-    });
-    const isStu = tab.dataset.loginRole === "student";
-    $("studentLoginForm").classList.toggle("hidden", !isStu);
-    $("adminLoginForm").classList.toggle("hidden", isStu);
-    $("loginCrest").classList.toggle("admin", !isStu);
-  });
-});
+async function applyFilter(logIt = true) {
+  const mn = $("filterMinCr").value;
+  const mx = $("filterMaxCr").value;
+  const day = $("filterDay").value;
+  const dept = $("filterDept").value.trim();
+  const args = dept ? [mn, mx, day, dept] : [mn, mx, day];
+  const res = await runCmd("filter", args, logIt);
+  state.filterActive = true;
+  if (res.status === "OK") {
+    state.displayedClasses = res.items || [];
+    $("filterStatusLine").textContent = `MC2(a) OK: tìm thấy ${state.displayedClasses.length} lớp (Thứ ${day}, tín chỉ [${mn}, ${mx}]${dept ? `, khoa ${dept.toUpperCase()}` : ""}).`;
+  } else {
+    state.displayedClasses = [];
+    $("filterStatusLine").textContent = `[${res.status}] ${res.message}`;
+    showFeedback(res, "filter");
+  }
+  renderClassTable();
+}
 
-$("studentLoginForm").addEventListener("submit", (e) => {
-  e.preventDefault();
-  loginAsStudent($("loginStudentId").value);
-});
+async function doPrefixSearch() {
+  const q = $("prefixInput").value;
+  const k = $("prefixLimit").value || "10";
+  if (!q.trim()) {
+    $("prefixMeta").textContent = "";
+    $("prefixResults").innerHTML = "";
+    return;
+  }
+  const res = await runCmd("prefix", [q, k]);
+  if (res.status === "OK") {
+    $("prefixMeta").innerHTML = `Chuẩn hóa: <code>${esc(res.query_normalized)}</code> · Tổng khớp: <strong>${res.total_matches}</strong> · Hiển thị: <strong>${res.returned_count}</strong> · Còn lại: <strong>${res.remaining}</strong>`;
+    $("prefixResults").innerHTML = res.items.map((x) => `
+      <div class="prefix-item">
+        <div>
+          <span class="badge ${x.match_by === "ID" ? "badge-info" : "badge-ok"}">${esc(x.match_by)}</span>
+          <strong class="mono" style="margin-left:6px">${esc(x.course_id)}</strong> — ${esc(x.course_name || "(Trống)")}
+          <span class="muted">(${x.credits} TC · ${esc(x.department_code)} · ${x.open_class_count} lớp mở)</span>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="quickSuggest('${esc(x.course_id)}', '')">Xem lớp mở (YCĐX2)</button>
+      </div>
+    `).join("");
+  } else {
+    $("prefixMeta").innerHTML = `<span class="badge ${badgeClass(res.status)}">${esc(res.status)}</span> ${esc(res.message)}`;
+    $("prefixResults").innerHTML = "";
+  }
+}
 
-$("adminLoginForm").addEventListener("submit", (e) => {
-  e.preventDefault();
-  loginAsAdmin($("loginAdminName").value);
-});
+async function doMc1Lookup() {
+  const type = $("mc1Type").value;
+  const key = $("mc1Key").value;
+  const res = await runCmd(type, [key]);
+  if (res.status === "FOUND" && type === "class") {
+    const c = res.data;
+    $("mc1Result").innerHTML = `<div class="lookup-box">
+      <span class="badge badge-ok">FOUND</span> <strong class="mono">${esc(c.class_id)}</strong> — ${esc(c.course_name)} (${c.credits} TC, Khoa ${esc(c.department_code)})<br/>
+      Lịch: <code class="mono">${esc(c.schedule)}</code> · Phòng ${esc(c.room)} · GV: ${esc(c.lecturer)} · Sĩ số: <strong>${c.enrolled_count}/${c.max_capacity}</strong> (SPECIAL: ${c.special_count}, Trống: ${c.available_slots}, Chờ: ${c.waitlist_count})
+    </div>`;
+  } else if (res.status === "FOUND" && type === "student") {
+    const s = res.data;
+    $("mc1Result").innerHTML = `<div class="lookup-box">
+      <span class="badge badge-ok">FOUND</span> <strong class="mono">${esc(s.student_id)}</strong> — ${esc(s.full_name)} (${esc(s.major_code)}, ${esc(s.cohort)}) · Tín chỉ: <strong>${s.current_credits}/${s.max_credits}</strong><br/>
+      ENROLLED: ${s.enrolled.map((e) => `<code>${esc(e.class_id)}</code>`).join(", ") || "Không"} · WAITLISTED: ${s.waitlisted.map((w) => `<code>${esc(w.class_id)}</code> (seq=${w.seq_no})`).join(", ") || "Không"}
+    </div>`;
+  } else {
+    $("mc1Result").innerHTML = `<div class="lookup-box"><span class="badge ${badgeClass(res.status)}">${esc(res.status)}</span> ${esc(res.message)}</div>`;
+  }
+}
 
-$("btnLogout").addEventListener("click", logoutToGateway);
+window.doRegister = async function (classId) {
+  const res = await runCmd("register", [state.activeStudentId, classId]);
+  showFeedback(res, "register");
+  await refreshAll(state.filterActive);
+};
 
-document.querySelectorAll(".tb-link").forEach((btn) => {
-  btn.addEventListener("click", () => switchView(btn.dataset.view));
-});
+window.doDrop = async function (classId) {
+  const res = await runCmd("drop", [state.activeStudentId, classId]);
+  showFeedback(res, "drop");
+  await refreshAll(state.filterActive);
+};
 
-$("btnOpenFullSchedule").addEventListener("click", () => switchView("stu-schedule"));
+window.doCheckRank = async function (classId) {
+  const res = await runCmd("rank", [state.activeStudentId, classId]);
+  showFeedback(res, "rank");
+  await refreshStudentProfile();
+};
 
-document.querySelectorAll(".insp-tab").forEach((tab) => {
-  tab.addEventListener("click", () => switchInspectorTab(tab.dataset.insp));
-});
+window.doWithdraw = async function (classId) {
+  const res = await runCmd("withdraw", [state.activeStudentId, classId]);
+  showFeedback(res, "withdraw");
+  await refreshAll(state.filterActive);
+};
 
-$("feedbackClose").addEventListener("click", () => $("feedbackBanner").classList.add("hidden"));
+window.quickSuggest = async function (courseId, excludeClassId) {
+  $("suggestCourse").value = courseId;
+  $("suggestExclude").value = excludeClassId || "";
+  await runSuggest();
+  $("suggestForm").scrollIntoView({ behavior: "smooth", block: "center" });
+};
 
-// Student filters & search
-document.querySelectorAll(".day-chip").forEach((chip) => {
-  chip.addEventListener("click", () => {
-    document.querySelectorAll(".day-chip").forEach((c) => c.classList.remove("active"));
-    chip.classList.add("active");
-    state.selectedDay = Number(chip.dataset.day);
-    applyFilter(true);
-  });
-});
-
-let prefixTimer = null;
-$("prefixInput").addEventListener("input", () => {
-  clearTimeout(prefixTimer);
-  prefixTimer = setTimeout(doPrefixSearch, 150);
-});
-$("btnPrefixSearch").addEventListener("click", doPrefixSearch);
-
-$("filterForm").addEventListener("submit", (e) => {
-  e.preventDefault();
-  applyFilter(true);
-});
-
-$("btnShowAllClasses").addEventListener("click", () => {
-  state.selectedDay = 0;
-  $("filterMinCr").value = "2";
-  $("filterMaxCr").value = "4";
-  $("filterDept").value = "";
-  $("prefixInput").value = "";
-  $("prefixDrawer").classList.add("hidden");
-  document.querySelectorAll(".day-chip").forEach((c) => c.classList.toggle("active", c.dataset.day === "0"));
-  refreshAll(false);
-});
-
-$("suggestForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
+async function runSuggest() {
   const crs = $("suggestCourse").value;
   const ex = $("suggestExclude").value.trim();
   const args = ex ? [state.activeStudentId, crs, ex] : [state.activeStudentId, crs];
   const res = await runCmd("suggest", args);
   if (res.status === "OK") {
     $("suggestMeta").textContent = res.items.length
-      ? `${res.items.length} lớp thay thế phù hợp`
+      ? `Tìm thấy ${res.items.length} lớp thay thế cùng môn ${crs} (sắp giảm dần theo số chỗ trống):`
       : res.message;
     $("suggestResults").innerHTML = renderSuggestionCards(res.items, "register");
   } else {
-    $("suggestMeta").textContent = res.message || statusLabel(res.status);
+    $("suggestMeta").innerHTML = `<span class="badge ${badgeClass(res.status)}">${esc(res.status)}</span> ${esc(res.message)}`;
     $("suggestResults").innerHTML = "";
   }
-});
+}
 
-$("stuClassLookupForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const res = await runCmd("class", [$("stuLookupClassId").value]);
-  if (res.status === "FOUND") {
-    const c = res.data;
-    $("stuLookupResult").innerHTML = `<div class="result-box">
-      <div class="cell-title">${esc(c.course_name)} <span class="cc-code">${esc(c.class_id)}</span></div>
-      <div class="cell-sub" style="margin-top:6px">${esc(c.course_id)} · ${c.credits} TC · ${esc(c.department_code)} · ${esc(c.lecturer)}</div>
-      <div class="cell-sub"><span class="mono">${esc(c.schedule)}</span> · ${esc(c.room)} · Sĩ số <strong>${c.enrolled_count}/${c.max_capacity}</strong> (Trống ${c.available_slots}, Chờ ${c.waitlist_count})</div>
-    </div>`;
-  } else {
-    $("stuLookupResult").innerHTML = `<div class="result-box"><span class="pill ${pillClass(res.status)}">${esc(statusLabel(res.status))}</span> ${esc(res.message)}</div>`;
-  }
-});
+// Transfer Modal (YCĐX1)
+window.openTransferModal = async function (oldClassId, courseId) {
+  state.transferCtx = { oldClassId, courseId };
+  $("transferSubtitle").innerHTML = `Sinh viên <code>${esc(state.activeStudentId)}</code> chuyển từ lớp nguồn <code>${esc(oldClassId)}</code> (môn <code>${esc(courseId)}</code>):`;
+  $("transferTargetInput").value = "";
+  $("transferAltList").innerHTML = `<div class="muted">Đang gọi YCĐX2 tìm lớp thay thế khớp lịch trống...</div>`;
+  $("transferModal").classList.remove("hidden");
 
-// Modals
-function closeTransfer() {
+  const sug = await runCmd("suggest", [state.activeStudentId, courseId, oldClassId]);
+  $("transferAltList").innerHTML = sug.status === "OK"
+    ? renderSuggestionCards(sug.items, "transfer")
+    : `<div class="muted">${esc(sug.message)}</div>`;
+};
+
+window.pickTransferTarget = function (classId) {
+  $("transferTargetInput").value = classId;
+};
+
+function closeTransferModal() {
   $("transferModal").classList.add("hidden");
   state.transferCtx = null;
-  if (state.lastModalOpener?.focus) state.lastModalOpener.focus();
-  state.lastModalOpener = null;
 }
 
-function closeAlt() {
-  if ($("altModal").classList.contains("hidden")) return;
-  $("altModal").classList.add("hidden");
-  if (state.lastModalOpener?.focus) state.lastModalOpener.focus();
-  state.lastModalOpener = null;
-}
-
-$("closeTransferModal").addEventListener("click", closeTransfer);
-$("cancelTransferBtn").addEventListener("click", closeTransfer);
-$("transferModal").querySelector(".modal-backdrop").addEventListener("click", closeTransfer);
-$("confirmTransferBtn").addEventListener("click", async () => {
+async function confirmTransfer() {
   if (!state.transferCtx) return;
-  const target = $("transferTargetInput").value.trim();
-  const oldId = state.transferCtx.oldClassId;
-  closeTransfer();
-  await window.directTransfer(oldId, target);
+  const newId = $("transferTargetInput").value.trim();
+  const res = await runCmd("transfer", [state.activeStudentId, state.transferCtx.oldClassId, newId]);
+  closeTransferModal();
+  showFeedback(res, "transfer");
+  await refreshAll(state.filterActive);
+}
+
+// ---------------- Event Bindings ----------------
+
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    $(`tab-${btn.dataset.tab}`).classList.add("active");
+  });
 });
 
-$("closeAltModal").addEventListener("click", closeAlt);
-$("altModal").querySelector(".modal-backdrop").addEventListener("click", closeAlt);
-
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") {
-    if (!$("transferModal").classList.contains("hidden")) closeTransfer();
-    if (!$("altModal").classList.contains("hidden")) closeAlt();
-  }
-  if (e.key === "/" && state.role === "student" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
-    const inp = $("prefixInput");
-    if (inp && $("view-stu-catalog").classList.contains("active")) {
-      e.preventDefault();
-      inp.focus();
-    }
-  }
+$("activeStudentSelect").addEventListener("change", async (e) => {
+  state.activeStudentId = e.target.value;
+  await refreshStudentProfile();
 });
 
-// Admin controls
-$("btnSaveCsv").addEventListener("click", async () => {
+$("btnSave").addEventListener("click", async () => {
   const res = await runCmd("save", []);
-  showFeedback(res, "Lưu dữ liệu CSV");
+  showFeedback(res, "save");
 });
 
-$("btnReloadCsv").addEventListener("click", async () => {
+$("btnReload").addEventListener("click", async () => {
   const res = await runCmd("reload", []);
-  showFeedback({ status: res.status, message: res.status === "OK" ? "Đã nạp lại dữ liệu từ CSV" : res.message });
+  showFeedback({ status: res.status, message: res.status === "OK" ? "Đã nạp lại toàn bộ 5 tệp CSV từ đĩa." : res.message });
   await refreshAll(false);
 });
 
-$("btnAdminQuickOpen").addEventListener("click", () => {
-  switchView("adm-classes");
-  switchInspectorTab("open");
-  $("opClassId").focus();
-});
+$("feedbackClose").addEventListener("click", () => $("feedbackBanner").classList.add("hidden"));
 
-$("admStudentSearchInput").addEventListener("input", () => {
-  renderAdminRoster($("admStudentSearchInput").value);
+let prefixTimer = null;
+$("prefixInput").addEventListener("input", () => {
+  clearTimeout(prefixTimer);
+  prefixTimer = setTimeout(doPrefixSearch, 180);
 });
+$("btnPrefixSearch").addEventListener("click", doPrefixSearch);
+$("btnMc1Lookup").addEventListener("click", doMc1Lookup);
 
-$("admStudentSearchForm").addEventListener("submit", async (e) => {
+$("filterForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const key = $("admStudentSearchInput").value.trim();
-  if (!key) {
-    renderAdminRoster("");
-    return;
-  }
-  const res = await runCmd("student", [key]);
-  if (res.status === "FOUND") {
-    await window.selectAdminStudent(res.data.student_id);
-  } else {
-    showFeedback(res, "Tra cứu sinh viên");
-  }
+  await applyFilter(true);
 });
+
+$("btnShowAllClasses").addEventListener("click", () => refreshAll(false));
+
+$("suggestForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  await runSuggest();
+});
+
+$("closeTransferModal").addEventListener("click", closeTransferModal);
+$("cancelTransferBtn").addEventListener("click", closeTransferModal);
+$("confirmTransferBtn").addEventListener("click", confirmTransfer);
 
 $("specialForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const sid = $("spStudent").value;
-  const res = await runCmd("special", [sid, $("spClass").value, $("spReason").value]);
-  showFeedback(res, "Ghi danh đặc cách");
+  const res = await runCmd("special", [$("spStudent").value, $("spClass").value, $("spReason").value]);
+  showFeedback(res, "special");
   if (res.status === "ENROLLED_SPECIAL") $("spReason").value = "";
-  state.selectedAdminStudentId = sid;
-  await refreshAll(false);
-});
-
-$("capClass").addEventListener("change", () => {
-  updateCapPreview(true);
-  renderAdminClassesTable();
+  await refreshAll(state.filterActive);
 });
 
 $("capacityForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const res = await runCmd("capacity", [$("capClass").value, $("capNew").value]);
-  showFeedback(res, "Điều chỉnh sĩ số");
-  await refreshAll(false);
+  showFeedback(res, "capacity");
+  await refreshAll(state.filterActive);
 });
 
 $("openClassForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const startMin = String(timeToMinutes($("opStartTime").value));
-  const endMin = String(timeToMinutes($("opEndTime").value));
   const res = await runCmd("open", [
     $("opCourse").value,
     $("opClassId").value,
     $("opLecturer").value,
     $("opDay").value,
-    startMin,
-    endMin,
+    $("opStart").value,
+    $("opEnd").value,
     $("opRoom").value,
     $("opCap").value,
   ]);
-  showFeedback(res, "Mở thêm lớp mới");
+  showFeedback(res, "open");
   if (res.status === "CLASS_CREATED") $("opClassId").value = "";
-  await refreshAll(false);
+  await refreshAll(state.filterActive);
 });
 
 $("btnClearLogs").addEventListener("click", () => {
@@ -1172,5 +610,5 @@ $("btnClearLogs").addEventListener("click", () => {
   renderLogs();
 });
 
-// Boot
-initLoginGateway();
+// Initial bootstrap
+refreshAll(false);
