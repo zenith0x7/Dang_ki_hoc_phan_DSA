@@ -1,0 +1,21 @@
+name: C++17 Build and Tests
+
+on:
+  push:
+    branches: [main, "ycdx*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure CMake (Release)
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build all targets
+        run: cmake --build build -j
+      - name: Run CTest suite
+        run: ctest --test-dir build --output-on-failure
+      - name: Run CLI smoke test
+        run: bash tests/cli_smoke.sh build/registration_cli

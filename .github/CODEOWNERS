@@ -1,10 +1,29 @@
-# Cac file hop dong, cau hinh va CI can Nguyen Van Thien Quy duyet
-/CMakeLists.txt                    @quy
-/.gitignore                        @quy
-/.gitattributes                    @quy
-/.clang-format                     @quy
-/.github/workflows/ci.yml          @quy
-/include/core/Models.h             @quy
-/include/core/Registry.h           @quy
-/include/core/TextNormalizer.h     @quy
-/include/persistence/CsvStore.h    @quy
+# Code ownership mapping aligned with D2 & D3 (Group 3 - DASA230179)
+# YCĐX1 - Nguyễn Văn Thiện Quý (25110318)
+/src/core/RegistryYC1.cpp
+/tests/test_hashtable_mc1_yc1.cpp
+
+# YCĐX2 & Merge Sort / Binary Search - Lê Hoàng Vinh (25162136)
+/include/dsa/Algorithms.h
+/src/core/RegistryMC2a.cpp
+/src/core/RegistryYC2.cpp
+/tests/test_mc2a_yc2.cpp
+/bench/bench_mc2a_sort.cpp
+
+# YCĐX3 & Waitlist - Nguyễn Vũ Phương Uyên (25162134)
+/include/dsa/Waitlist.h
+/src/core/RegistryWaitlist.cpp
+/tests/test_mc2b_yc3.cpp
+/bench/bench_waitlist.cpp
+
+# YCĐX4 & Trie - Phan Võ Thanh An (25110130)
+/include/dsa/Trie.h
+/include/core/TextNormalizer.h
+/src/core/TextNormalizer.cpp
+/src/core/RegistryYC4.cpp
+/tests/test_yc4.cpp
+/bench/bench_trie.cpp
+
+# YCĐX5 & Special Enrollment - Trần Văn Tú (25162132)
+/src/core/RegistryYC5.cpp
+/tests/test_register_yc5.cpp

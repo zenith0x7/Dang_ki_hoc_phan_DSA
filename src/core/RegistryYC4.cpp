@@ -113,4 +113,4 @@ PrefixSearchResult suggestCourses(const Registry& reg, const std::string& prefix
     return res;
 }
 
-}  //namespace core
+}  // namespace core
