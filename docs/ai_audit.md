@@ -1,10 +1,22 @@
-# Nhật ký kiểm soát hỗ trợ AI (AI Audit Log) - Nhóm 3
+# Nhật ký sử dụng và kiểm chứng AI (AI Audit) – Nhóm 3
 
-Tài liệu ghi nhận phạm vi hỗ trợ của công cụ AI trong giai đoạn triển khai **D4** (C++17, CMake) theo đúng thiết kế D2 và D3.
+Nhóm sử dụng công cụ AI hỗ trợ sinh khung mã và gợi ý kịch bản kiểm thử trên cơ sở đặc tả D2 và thiết kế D3 của nhóm. Mọi tệp đưa vào kho mã đều được thành viên phụ trách đọc hiểu, viết lại theo cấu trúc đơn giản dễ bảo trì, tự biên dịch, chạy kiểm thử cài lỗi giả và đối chiếu kết quả thực nghiệm.
 
-| Giai đoạn | Phạm vi hỗ trợ | Kiểm chứng bởi thành viên |
-| :--- | :--- | :--- |
-| Khung dự án & CMake | Khởi tạo `CMakeLists.txt`, CI workflow và quy tắc format | Biên dịch sạch không cảnh báo ở chế độ Release |
-| CTDL & Giải thuật tự cài | Rà soát cài đặt `HashTable`, `Waitlist`, `Trie`, `Algorithms` (không dùng STL map/unordered_map/sort ở lõi) | Kiểm thử bất biến `wlCheck`, `WL03`, `MS1–MS4` |
-| Nghiệp vụ MC1, MC2, YCĐX1–YCĐX5 | Đối chiếu thứ tự kiểm tra lỗi `Output 1–11`, `RB1–RB10`, `EC01–EC35` | Pass toàn bộ 6 bộ unit test CTest và CLI smoke test |
-| Tầng Persistence & Benchmark | Kiểm tra nạp/lưu 5 tệp CSV (`EC03`, `EC29`, `EC30`, `EC32`) và khung đo 10K / 100K | Chạy thực nghiệm và kiểm chứng trực tiếp trên máy |
+## 1. Phạm vi hỗ trợ và cách kiểm chứng ở D4 & D5
+
+| Hạng mục | Nội dung AI hỗ trợ | Cách nhóm kiểm chứng và chỉnh sửa | Phụ trách |
+| :--- | :--- | :--- | :--- |
+| Mã nguồn lõi D4 (`include/`, `src/`) | Dựng khung C++17 theo kiến trúc 3 tầng từ D2/D3 (`HashTable`, `Waitlist`, `PrefixTrie`, `Algorithms`, `Registry`, `CsvStore`, `CLI`) | Biên dịch `Release` với `-Wall -Wextra -Wpedantic` không cảnh báo; chạy `check_layers.sh` đạt `6/6`; vượt qua 6 bộ test D4 và `cli_smoke.sh` | Cả 5 thành viên theo phân công mô-đun |
+| Giao diện Web cục bộ (`frontend/`) | Dựng cầu nối HTTP gọi `registration_cli --json` và giao diện 2 vai trò Sinh viên / Phòng Đào tạo | Thiết kế lại bố cục thanh điều hướng trên kèm giỏ học phần thời gian thực; sửa lỗi lọc `"Tất cả"` các thứ (`D14`) | Lê Hoàng Vinh |
+| Bộ test tự động D5 (`tests/test_d5_*.cpp`) | Gợi ý các ca biên và kịch bản đối chiếu ban đầu | Viết lại toàn bộ 5 tệp theo C++ cơ bản rõ ràng, bổ sung thêm hàm kiểm thử riêng của từng cá nhân; đạt `11/11` bộ test (`33.396` phép kiểm) và bắt đủ `5/5` lỗi thử phá | Mỗi thành viên sở hữu tệp `test_d5_<tên>.cpp` của mình |
+| Bộ đo hiệu năng D5 (`bench/*.cpp`, `scripts/`) | Gợi ý khung sinh dữ liệu giả lập `10.000` và `100.000` bản ghi | Chuẩn hóa lại đối chứng công bằng (`D04–D11`), đo lặp 5 lượt xuất bảng `Min / Max / Average / Median` kèm kiểm tra `Correctness: PASS` và chế độ `--csv` cho `run_all.sh` | Phan Võ Thanh An điều phối chạy đo chung; từng người phụ trách tệp bench mô-đun mình |
+
+## 2. Bảng xác nhận của từng thành viên
+
+| Thành viên (MSSV) | Tệp và hàm đã đọc hiểu, làm chủ | Phần tự chỉnh sửa, bổ sung và nhật ký debug | Nội dung sẵn sàng giải thích độc lập khi bảo vệ |
+| :--- | :--- | :--- | :--- |
+| **Phan Võ Thanh An** (`25110130`) | `PrefixTrie` (`Trie.h`), `TextNormalizer.cpp`, `RegistryYC4.cpp`, `test_d5_an.cpp`, `bench_trie.cpp`, `run_all.sh` | Sửa nhận diện khoảng trắng `U+00A0` (`D01`); viết bảng kiểm 134 chữ tiếng Việt & `testUppercaseAccentedAndLimitOne`; ghi nhận lỗi `D16`; xác nhận `D01, D05, D06, D12` | Cấu trúc nút `PrefixTrie` và `subtree_count`, xử lý NFC/NFD, lý do tiền tố 1 ký tự tốn thời gian và đánh đổi giữa `Trie` với 2 mảng sắp |
+| **Nguyễn Văn Thiện Quý** (`25110318`) | `HashTable.h`, `RegistryMC1.cpp`, `RegistryYC1.cpp`, `test_d5_quy.cpp`, `bench_mc1.cpp`, `check_layers.sh` | Viết test ép va chạm cùng bucket FNV-1a, kiểm tra generic `HashTable<string>` và `testTransferPromotesWaitlistAndSameClass`; ghi nhận lỗi CI `D13`; xác nhận `D03, D09, D12` | Cơ chế dây chuyền xử lý va chạm, ngưỡng rehash `0,75`, tính nguyên tử khi chuyển lớp `YCĐX1` và hiện tượng tràn cache L2 ở mốc `30.000` lớp |
+| **Lê Hoàng Vinh** (`25162136`) | `Algorithms.h`, `RegistryMC2a.cpp`, `RegistryYC2.cpp`, `frontend/`, `test_d5_vinh.cpp`, `bench_mc2a_sort.cpp` | Viết lại bộ test đơn giản hóa, bổ sung `testSingleCreditDeptAndWaitlistNoConflict`, sửa lọc toàn tuần trên Web & ghi nhận `D14`; đổi bench sang sắp mảng chỉ số (`D07`); xác nhận `D02, D04, D07, D12` | Tính ổn định của `Merge Sort`, tìm nhị phân biên trái/phải `lowerBound`/`upperBound`, lý do bảng băm không lọc khoảng và tỷ lệ tăng tốc thực tế của `MC2(a)` |
+| **Trần Văn Tú** (`25162132`) | `CsvStore.h/.cpp`, `RegistryYC5.cpp`, `RegistryCore.cpp`, `test_d5_tu.cpp`, `bench_load.cpp`, `.github/workflows/ci.yml` | Bổ sung `testBlankReasonAndWaitlistOrderRoundTrip` kiểm lưu/nạp đủ 5 thực thể CSV; cấu hình job `sanitizers` trên CI; khắc phục & ghi nhận lỗi quy trình nhánh `D17`; xác nhận `D03, D08, D12` | Quy tắc đóng gói dấu phẩy/ngoặc kép trong CSV, ranh giới tầng Persistence không trả lời truy vấn, nghiệp vụ đặc cách `YCĐX5` và vai trò của ASan/UBSan |
+| **Nguyễn Vũ Phương Uyên** (`25162134`) | `Waitlist.h`, `Models.h`, `RegistryWaitlist.cpp`, `test_d5_uyen.cpp`, `bench_waitlist.cpp`, `docs/test_matrix.md` | Bổ sung `testSkipInvalidCandidateAndPromoteNext` (`EC13, EC31`) và `testRejoinGoesToTailAndIndependentWaitlists`; hoàn thiện `test_matrix.md`; ghi nhận `D15`; xác nhận `D10, D11, D12` | Kết hợp danh sách liên kết đôi trên mảng pool với bảng băm vị trí để đôn/rút $O(1)$, lý do xem hạng tốn $O(r)$ và đánh đổi so với mảng `vector` |
