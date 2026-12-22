@@ -60,3 +60,10 @@ add_dsa_test(test_mc2b_yc3 tests/test_mc2b_yc3.cpp)
 add_dsa_test(test_yc4 tests/test_yc4.cpp)
 add_dsa_test(test_register_yc5 tests/test_register_yc5.cpp)
 add_dsa_test(test_csv tests/test_csv.cpp)
+
+# D5: moi thanh vien mot tep test rieng; tep nao chua commit thi bo qua.
+foreach(member quy vinh uyen an tu)
+    if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_d5_${member}.cpp)
+        add_dsa_test(test_d5_${member} tests/test_d5_${member}.cpp)
+    endif()
+endforeach()
