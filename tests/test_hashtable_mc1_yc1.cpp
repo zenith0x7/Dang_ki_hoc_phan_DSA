@@ -127,7 +127,7 @@ static void testYCDX1TransferAtomicAndEdgeCases() {
     CHECK_EQ(tcRes.status, std::string("TIME_CONFLICT"));
     CHECK_EQ(tcRes.conflict_class_id, std::string("MTH101_01"));
     CHECK(tcRes.suggestions.size() == 1);  // Only DSA101_02 fits!
-    CHECK_EQ(tcRes.suggestions[0].class_id, std::string("DSA101_02"));
+    if (!tcRes.suggestions.empty()) CHECK_EQ(tcRes.suggestions[0].class_id, std::string("DSA101_02"));
 
     // Transfer to DSA101_02: overlaps ONLY old_class_id (EC18) AND student exceeds max_credits
     // (EC26) -> MUST SUCCEED and promote SV2 on old class DSA101_01!
