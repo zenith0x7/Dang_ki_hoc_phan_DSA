@@ -1,0 +1,256 @@
+DSA NHOM 3 - PERFORMANCE BENCHMARK
+5 repetitions per dataset (Release build)
+
+====================================================================
+CSV PERSISTENCE BENCHMARK (saveCsv & loadCsv + build indices)
+====================================================================
+
+N = 10000 classes (5000 students)
+Round-trip correctness: PASS
+
+Operation                      Min(ms)   Max(ms)   Average    Median
+--------------------------------------------------------------------
+saveCsv (5 files)                 13.4      14.8      14.1      14.3
+loadCsv + build indices           46.3      56.3      53.2      54.4
+CSV,csv,save,10000,14324.600002
+CSV,csv,load_and_index,10000,54359.100002
+
+N = 100000 classes (50000 students)
+Round-trip correctness: PASS
+
+Operation                      Min(ms)   Max(ms)   Average    Median
+--------------------------------------------------------------------
+saveCsv (5 files)                123.3     141.4     128.6     125.7
+loadCsv + build indices          500.5     680.4     548.7     514.6
+CSV,csv,save,100000,125730.000000
+CSV,csv,load_and_index,100000,514615.899998
+
+====================================================================
+MC1 EXACT LOOKUP BENCHMARK (HashTable vs Linear Scan, us/query)
+====================================================================
+
+N = 10000
+Lookup correctness: PASS  (Class speedup: 45x)
+
+Operation                      Min(us)   Max(us)   Average    Median
+--------------------------------------------------------------------
+Class   - HashTable              0.146     0.172     0.154     0.148
+Class   - Linear Scan            6.639     6.881     6.722     6.701
+Student - HashTable              0.127     0.170     0.138     0.131
+Student - Linear Scan            6.551     6.961     6.661     6.592
+CSV,mc1,class_hashtable,10000,0.148500
+CSV,mc1,class_linear,10000,6.701000
+CSV,mc1,student_hashtable,10000,0.131200
+CSV,mc1,student_linear,10000,6.592200
+
+N = 30000
+Lookup correctness: PASS  (Class speedup: 115x)
+
+Operation                      Min(us)   Max(us)   Average    Median
+--------------------------------------------------------------------
+Class   - HashTable              0.266     0.559     0.362     0.322
+Class   - Linear Scan           33.586    39.930    36.846    37.022
+Student - HashTable              0.257     0.360     0.310     0.296
+Student - Linear Scan           31.645    37.531    34.623    34.272
+CSV,mc1,class_hashtable,30000,0.322350
+CSV,mc1,class_linear,30000,37.022200
+CSV,mc1,student_hashtable,30000,0.296300
+CSV,mc1,student_linear,30000,34.271600
+
+N = 100000
+Lookup correctness: PASS  (Class speedup: 431x)
+
+Operation                      Min(us)   Max(us)   Average    Median
+--------------------------------------------------------------------
+Class   - HashTable              0.400     0.611     0.458     0.426
+Class   - Linear Scan          170.917   281.935   206.357   183.682
+Student - HashTable              0.338     0.678     0.453     0.371
+Student - Linear Scan          158.534   247.355   191.244   172.980
+CSV,mc1,class_hashtable,100000,0.425950
+CSV,mc1,class_linear,100000,183.682000
+CSV,mc1,student_hashtable,100000,0.370750
+CSV,mc1,student_linear,100000,172.980500
+
+====================================================================
+MERGE SORT BENCHMARK (MS1-MS4 index arrays, 5 repetitions)
+====================================================================
+
+N = 1000
+Ordering correctness: PASS
+
+Operation                      Min(us)   Max(us)   Average    Median
+--------------------------------------------------------------------
+MS1 Random slots                  33.1      57.3      44.7      44.9
+MS2 70% Zero slots                28.4      43.5      34.3      32.1
+MS3 Reverse sorted                21.2      26.4      22.7      21.8
+MS4 Already sorted                 6.0       8.6       7.0       6.4
+std::stable_sort (MS1)            24.2      47.9      33.6      30.7
+CSV,sort,MS1_random_merge,1000,44.900002
+CSV,sort,MS1_random_std_stable,1000,30.700001
+CSV,sort,MS2_70pct_zero_merge,1000,32.099998
+CSV,sort,MS3_ascending_merge,1000,21.799999
+CSV,sort,MS4_descending_merge,1000,6.400002
+
+N = 10000
+Ordering correctness: PASS
+
+Operation                      Min(us)   Max(us)   Average    Median
+--------------------------------------------------------------------
+MS1 Random slots                 665.1     698.0     675.5     667.7
+MS2 70% Zero slots               494.2     529.9     505.6     495.2
+MS3 Reverse sorted               317.2     364.2     330.2     321.2
+MS4 Already sorted                96.5      99.9      97.7      97.2
+std::stable_sort (MS1)           560.8     588.9     570.8     565.0
+CSV,sort,MS1_random_merge,10000,667.700001
+CSV,sort,MS1_random_std_stable,10000,565.000000
+CSV,sort,MS2_70pct_zero_merge,10000,495.200001
+CSV,sort,MS3_ascending_merge,10000,321.200001
+CSV,sort,MS4_descending_merge,10000,97.200001
+
+N = 100000
+Ordering correctness: PASS
+
+Operation                      Min(us)   Max(us)   Average    Median
+--------------------------------------------------------------------
+MS1 Random slots               11124.4   12531.9   11607.5   11394.1
+MS2 70% Zero slots              6740.2    8389.4    7809.8    8162.8
+MS3 Reverse sorted              6098.2    8114.6    7249.1    7603.3
+MS4 Already sorted              1554.7    2019.6    1821.7    1888.6
+std::stable_sort (MS1)          9409.5   10071.9    9656.5    9584.3
+CSV,sort,MS1_random_merge,100000,11394.099998
+CSV,sort,MS1_random_std_stable,100000,9584.299999
+CSV,sort,MS2_70pct_zero_merge,100000,8162.799999
+CSV,sort,MS3_ascending_merge,100000,7603.299999
+CSV,sort,MS4_descending_merge,100000,1888.599998
+
+====================================================================
+MC2(a) FILTER BENCHMARK (BinarySearch+MergeSort vs Linear Scan)
+====================================================================
+CSV,mc2a,indexed_no_dept,10000,93.293333
+CSV,mc2a,naive_no_dept,10000,141.665000
+CSV,mc2a,indexed_with_dept,10000,28.540000
+CSV,mc2a,naive_with_dept,10000,64.488333
+
+N = 10000
+Filter correctness: PASS  (Dept speedup: 2.26x)
+
+Operation                      Min(us)   Max(us)   Average    Median
+--------------------------------------------------------------------
+Indexed (no dept)                 90.0     103.7      96.3      93.3
+Linear Scan (no dept)            138.1     143.2     140.8     141.7
+Indexed (with dept)               26.4      30.6      28.6      28.5
+Linear Scan (with dept)           63.1      72.4      66.5      64.5
+CSV,mc2a,indexed_no_dept,100000,1411.840000
+CSV,mc2a,naive_no_dept,100000,2048.175000
+CSV,mc2a,indexed_with_dept,100000,377.790000
+CSV,mc2a,naive_with_dept,100000,868.545000
+
+N = 100000
+Filter correctness: PASS  (Dept speedup: 2.30x)
+
+Operation                      Min(us)   Max(us)   Average    Median
+--------------------------------------------------------------------
+Indexed (no dept)               1376.8    1422.0    1403.2    1411.8
+Linear Scan (no dept)           2009.1    2215.8    2074.7    2048.2
+Indexed (with dept)              363.6     391.3     376.0     377.8
+Linear Scan (with dept)          855.6     909.1     877.2     868.5
+
+====================================================================
+WAITLIST BENCHMARK (Pool DLL + HashTable vs Vector, us/op)
+====================================================================
+
+N = 10000
+Ordering correctness: PASS
+
+Operation                      Min(us)   Max(us)   Average    Median
+--------------------------------------------------------------------
+PushBack   - Waitlist            0.175     0.287     0.225     0.206
+PushBack   - Vector              2.673     2.945     2.830     2.899
+PopFront   - Waitlist            0.041     0.123     0.062     0.050
+PopFront   - Vector             24.795    26.314    25.508    25.612
+RemoveMid  - Waitlist            0.131     0.601     0.235     0.144
+RemoveMid  - Vector             23.090    25.739    24.525    24.372
+Rank(mid)  - Waitlist            13.70     25.30     19.82     20.00
+Rank(mid)  - Vector              12.20     15.90     13.78     14.00
+CSV,waitlist,push_back_wl,10000,0.206333
+CSV,waitlist,push_back_vector,10000,2.899000
+CSV,waitlist,pop_front_wl,10000,0.050000
+CSV,waitlist,pop_front_vector,10000,25.612250
+CSV,waitlist,remove_mid_wl,10000,0.144500
+CSV,waitlist,remove_mid_vector,10000,24.372250
+CSV,waitlist,rank_mid_wl,10000,20.000000
+CSV,waitlist,rank_mid_vector,10000,14.000000
+
+N = 100000
+Ordering correctness: PASS
+
+Operation                      Min(us)   Max(us)   Average    Median
+--------------------------------------------------------------------
+PushBack   - Waitlist            0.282     0.681     0.380     0.304
+PushBack   - Vector             81.756   126.976   107.825   119.757
+PopFront   - Waitlist            0.117     0.484     0.231     0.203
+PopFront   - Vector            285.724   301.751   294.142   295.914
+RemoveMid  - Waitlist            0.227     0.387     0.299     0.280
+RemoveMid  - Vector            261.439   275.588   269.384   269.720
+Rank(mid)  - Waitlist           314.00    556.50    441.66    465.00
+Rank(mid)  - Vector             208.20    351.90    258.30    230.40
+CSV,waitlist,push_back_wl,100000,0.304333
+CSV,waitlist,push_back_vector,100000,119.757000
+CSV,waitlist,pop_front_wl,100000,0.203333
+CSV,waitlist,pop_front_vector,100000,295.914000
+CSV,waitlist,remove_mid_wl,100000,0.280000
+CSV,waitlist,remove_mid_vector,100000,269.720000
+CSV,waitlist,rank_mid_wl,100000,465.000000
+CSV,waitlist,rank_mid_vector,100000,230.400002
+
+====================================================================
+YCDX4 PREFIX SEARCH BENCHMARK (Trie vs Sorted Arrays vs Linear)
+====================================================================
+CSV,trie,len1_trie,10000,9.652000
+CSV,trie,len1_two_arrays,10000,6.434000
+CSV,trie,len1_naive,10000,68.723000
+CSV,trie,len3_trie,10000,1.315500
+CSV,trie,len3_two_arrays,10000,0.425000
+CSV,trie,len3_naive,10000,72.202000
+CSV,trie,len5_trie,10000,1.364500
+CSV,trie,len5_two_arrays,10000,0.484000
+CSV,trie,len5_naive,10000,77.435000
+
+N = 10000 courses
+Prefix count correctness: PASS
+
+Operation                      Min(us)   Max(us)   Average    Median
+--------------------------------------------------------------------
+Trie         (len=1)              8.99     10.13      9.58      9.65
+SortedArrays (len=1)              6.29      6.67      6.45      6.43
+Linear Scan  (len=1)             67.74     75.38     69.72     68.72
+Trie         (len=3)              1.24      1.32      1.29      1.32
+SortedArrays (len=3)              0.35      0.44      0.40      0.42
+Linear Scan  (len=3)             67.62     74.94     71.36     72.20
+Trie         (len=5)              1.26      1.81      1.44      1.36
+SortedArrays (len=5)              0.45      0.55      0.49      0.48
+Linear Scan  (len=5)             70.71     81.27     76.68     77.44
+CSV,trie,len1_trie,100000,177.125500
+CSV,trie,len1_two_arrays,100000,133.203500
+CSV,trie,len1_naive,100000,1538.837500
+CSV,trie,len3_trie,100000,1.557500
+CSV,trie,len3_two_arrays,100000,0.622000
+CSV,trie,len3_naive,100000,1042.827500
+CSV,trie,len5_trie,100000,1.531000
+CSV,trie,len5_two_arrays,100000,0.707000
+CSV,trie,len5_naive,100000,799.232500
+
+N = 100000 courses
+Prefix count correctness: PASS
+
+Operation                      Min(us)   Max(us)   Average    Median
+--------------------------------------------------------------------
+Trie         (len=1)            120.86    324.09    205.49    177.13
+SortedArrays (len=1)             96.50    294.18    181.51    133.20
+Linear Scan  (len=1)            772.92   1579.38   1297.07   1538.84
+Trie         (len=3)              1.52      1.61      1.57      1.56
+SortedArrays (len=3)              0.60      0.78      0.66      0.62
+Linear Scan  (len=3)            803.66   1277.36   1044.23   1042.83
+Trie         (len=5)              1.48      1.78      1.59      1.53
+SortedArrays (len=5)              0.68      0.79      0.72      0.71
+Linear Scan  (len=5)            777.85    853.23    812.26    799.23
